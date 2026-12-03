@@ -200,7 +200,7 @@
 @media(max-width:780px){.page{margin-bottom:220px}}
 .fc-tool-ad{position:fixed;z-index:990;overflow:hidden;text-align:center;opacity:0;visibility:hidden;pointer-events:none}
 .fc-tool-ad.adReady{opacity:1;visibility:visible;pointer-events:auto}
-.fc-tool-ad.side{display:none;top:120px;width:160px;height:min(600px,calc(100vh - 140px))}
+.fc-tool-ad.side{display:none;position:absolute;z-index:5;top:120px;width:160px;height:600px}
 .fc-tool-ad.left{left:20px}.fc-tool-ad.right{right:20px}
 .fc-tool-ad.bottom{left:50%;bottom:0;transform:translateX(-50%);width:min(728px,calc(100vw - 24px));height:90px}
 @media(min-width:1440px){.fc-tool-ad.side{display:block}}
@@ -863,7 +863,7 @@ $('simClose').onclick=()=>$('simModal').classList.remove('show');$('simModal').o
   window.addEventListener('resize',load);
 })();
 </script>
-<script src="/fc-refresh-alert.js?v=20261114-2" data-page="tool" defer></script>
+<script src="/fc-refresh-alert.js?v=20261203-1" data-page="tool" defer></script>
 <nav class="fc-mobile-bottom-nav" aria-label="모바일 주요 메뉴">
   <a class="fc-mobile-nav-item" href="/index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/><path d="M9.5 21v-6h5v6"/></svg><span>홈</span></a>
   <a class="fc-mobile-nav-item" href="/refresh-estimate.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><span>추적기</span></a>

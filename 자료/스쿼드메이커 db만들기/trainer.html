@@ -120,14 +120,14 @@ h1{font-size:16px;font-weight:800;letter-spacing:-.02em;margin:0 0 12px;}
 .enhance-grid .en5,.enhance-grid .en6,.enhance-grid .en7{background:#abb4bf}
 .enhance-grid .en8,.enhance-grid .en9,.enhance-grid .en10{background:#e9c457}
 .enhance-grid .en11,.enhance-grid .en12,.enhance-grid .en13{background:#b988d9}
-body{padding-bottom:110px}
+body{padding-bottom:40px}
 </style>
 <style>
 .fc-tool-ad{position:fixed;z-index:990;overflow:hidden;text-align:center;opacity:0;visibility:hidden;pointer-events:none}
 .fc-tool-ad.adReady{opacity:1;visibility:visible;pointer-events:auto}
-.fc-tool-ad.side{display:none;top:120px;width:160px;height:min(600px,calc(100vh - 140px))}
+.fc-tool-ad.side{display:none;position:absolute;z-index:5;top:120px;width:160px;height:600px}
 .fc-tool-ad.left{left:20px}.fc-tool-ad.right{right:20px}
-.fc-tool-ad.bottom{left:50%;bottom:0;transform:translateX(-50%);width:min(728px,calc(100vw - 24px));height:90px}
+.fc-tool-ad.bottom{position:relative;z-index:1;width:min(728px,calc(100vw - 24px));height:90px;margin:28px auto 0}
 @media(min-width:1440px){.fc-tool-ad.side{display:block}}
 @media(max-width:780px){.fc-tool-ad.bottom{width:min(320px,calc(100vw - 24px));height:100px}}
 </style>
@@ -136,7 +136,6 @@ body{padding-bottom:110px}
 <body>
 <div id="fcToolAdLeft" class="fc-tool-ad side left" aria-label="좌측 광고"></div>
 <div id="fcToolAdRight" class="fc-tool-ad side right" aria-label="우측 광고"></div>
-<div id="fcToolAdBottom" class="fc-tool-ad bottom" aria-label="하단 광고"></div>
 
 <div class="wrap">
   <h1>집중 훈련 계산기 <a class="trainer-home" href="/index.html">FC알리미</a></h1>
@@ -144,6 +143,7 @@ body{padding-bottom:110px}
   <div class="results" id="results"></div>
   <div id="main"><div class="panel"><div class="empty">데이터 불러오는 중…</div></div></div>
 </div>
+<div id="fcToolAdBottom" class="fc-tool-ad bottom" aria-label="하단 광고"></div>
 
 <script>
 let D, AB, W, GROW, P, TC, WAVE, TRAIT, AB_IDX, trainerLoadFailed=false;
@@ -426,6 +426,6 @@ function render(){
   window.addEventListener('resize',load);
 })();
 </script>
-<script src="/fc-refresh-alert.js?v=20261114-2" data-page="tool" defer></script>
+<script src="/fc-refresh-alert.js?v=20261203-1" data-page="tool" defer></script>
 </body>
 </html>
