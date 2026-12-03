@@ -108,8 +108,8 @@
   .modal-overlay{
     position: fixed;
     inset: 0;
-    background: rgba(5,8,12,0.7);
-    backdrop-filter: blur(4px);
+    background: transparent;
+    backdrop-filter: none;
     display: none;
     align-items: center;
     justify-content: center;
@@ -118,31 +118,23 @@
   .modal-overlay.show{ display: flex; }
   /* 광고를 덮거나 어둡게 하지 않는 팝업 공통 스타일. 새 안내 팝업에도 사용한다. */
   .modal-overlay.adClearModal{
-    inset:max(76px,calc(env(safe-area-inset-top,0px) + 68px)) auto auto 50%;
-    width:min(390px,calc(100vw - 32px)); height:auto; padding:0;
-    transform:translateX(-50%); background:transparent;
-    backdrop-filter:none; -webkit-backdrop-filter:none; pointer-events:none;
+    inset:0;
+    width:100%; height:100%; padding:max(76px,calc(env(safe-area-inset-top,0px) + 68px)) 16px 16px;
+    transform:none; background:transparent;
+    backdrop-filter:none; -webkit-backdrop-filter:none; pointer-events:auto;
   }
-  .modal-overlay.adClearModal.show{ display:block; }
-  .modal-overlay.adClearModal .modal{ width:100%; max-width:none; margin:0; pointer-events:auto; box-shadow:0 18px 55px rgba(0,0,0,.58); }
+  .modal-overlay.adClearModal.show{ display:flex; align-items:flex-start; justify-content:center; }
+  .modal-overlay.adClearModal .modal{ width:min(390px,100%); max-width:none; margin:0; pointer-events:auto; box-shadow:0 18px 55px rgba(0,0,0,.58); }
   #jerseyNoticeOverlay .modal{ padding:20px 22px; }
   #jerseyNoticeOverlay .jersey-notice-shot{ display:block; width:100%; max-height:180px; margin:0 auto 12px; object-fit:contain; border-radius:10px; }
-  /* PC 갱신 알림은 페이지와 광고를 가리지 않는 상단 비차단 카드로 표시한다. */
+  /* 갱신 알림은 광고를 어둡게 하지 않고, 투명한 영역으로 뒤쪽 클릭만 막는다. */
+  #alarmOverlay{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;align-items:flex-start;padding-top:max(76px,calc(env(safe-area-inset-top,0px) + 68px));}
   @media (min-width:721px){
     #alarmOverlay{
-      inset:84px auto auto 50%;
-      width:min(390px,calc(100vw - 40px));
-      height:auto;
-      padding:0;
-      transform:translateX(-50%);
-      background:transparent;
-      backdrop-filter:none;
-      -webkit-backdrop-filter:none;
-      pointer-events:none;
+      padding-top:84px;
     }
-    #alarmOverlay.show{ display:block; }
     #alarmOverlay .modal{
-      width:100%;
+      width:min(390px,100%);
       max-width:none;
       margin:0;
       padding:24px 22px 20px;
@@ -1112,13 +1104,13 @@
   .home-hero-wrap{ }
   #adHome{ margin-top:56px; min-height:100px; padding-bottom:16px; }
   #adTop{ display:none; }                       /* 모바일 상단 배너 전용 */
-  #adBottom{ max-width:1000px; margin:24px auto 0; padding:0 12px; }
+  #adBottom{ max-width:1000px; min-height:100px; margin:24px auto 0; padding:0 12px; }
   .search-inline-ad{ grid-column:1/-1; width:100%; max-width:560px; min-height:90px; margin:24px auto; text-align:center; }
-  .search-inline-ad:has(ins[data-ad-status="unfilled"]){ display:none; }
+  .search-inline-ad:has(ins[data-ad-status="unfilled"]){ visibility:hidden; }
   body.search-inline-ad-active #adBottom{ display:none !important; }
   .ad-rail{ display:none; }                      /* 데스크톱 양옆 세로 배너 */
   @media (min-width: 1440px){
-    .ad-rail{ display:block; position:fixed; top:120px; width:160px; min-height:600px; z-index:40; }
+    .ad-rail{ display:block; position:absolute; top:120px; width:160px; min-height:600px; z-index:5; }
     #adLeft{ left:20px; }
     #adRight{ right:20px; }
   }
@@ -7999,14 +7991,15 @@
     const adStatusObserver = new MutationObserver(syncAdReady);
     adStatusObserver.observe(ins, {attributes:true, attributeFilter:['data-ad-status']});
     try{ (window.adsbygoogle = window.adsbygoogle || []).push({}); }catch(e){}
-    // 광고가 채워지지 않으면 빈 칸이 안 남도록 컨테이너 숨김
+    // 본문 광고 공간은 유지해 뒤쪽 버튼과 카드가 움직이지 않게 한다.
     setTimeout(() => {
       try{
         syncAdReady();
         if(ins.getAttribute('data-ad-status') !== 'unfilled') return;
         adStatusObserver.disconnect();
         box.classList.remove('adReady');
-        box.style.display = 'none';
+        if(opts && opts.vertical) box.style.display = 'none';
+        else { box.style.visibility = 'hidden'; box.style.pointerEvents = 'none'; }
         if(opts && opts.retry){        // 세로 배너: 재고가 들쭉날쭉해서 다음 기회에 다시 요청
           box.dataset.mounted = '';
           box._adTries = 0;
