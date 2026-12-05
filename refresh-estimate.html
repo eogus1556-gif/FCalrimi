@@ -24,13 +24,12 @@
     body #fcSharedAlarmOverlay .fc-shared-alarm-card{pointer-events:auto!important}
     @media(max-width:760px){.app{padding:0 12px calc(125px + env(safe-area-inset-bottom,0px))}.top{height:58px}.tag{font-size:14px}.home{display:none}.hero{padding:38px 4px 22px}.hero h1{font-size:38px}.searchRow{grid-template-columns:1fr 110px}.select{grid-column:1/-1}.searchBtn{height:48px}.select{height:48px}.options{align-items:flex-start;flex-wrap:wrap}.loadState{width:100%;margin-left:0}.card{grid-template-columns:1fr}.range{font-size:clamp(14px,4.8vw,20px)}.basis{grid-template-columns:1fr 1fr}.resultHint{display:none}.pick{grid-template-columns:54px minmax(0,1fr) 54px;padding:8px 10px;gap:9px}.pickPhoto{width:54px;height:64px}.pickAction{display:none}.pickOvr strong{font-size:18px}.helpBox{padding:24px 16px 18px}.helpBox h3{font-size:20px}.modal{padding:10px}body.searching #searchModal{padding-bottom:calc(210px + env(safe-area-inset-bottom,0px))}.bottomAd{bottom:calc(100px + env(safe-area-inset-bottom,0px));width:min(320px,calc(100% - 16px));height:100px}.fc-mobile-bottom-nav{position:fixed;left:11px;right:11px;bottom:max(11px,env(safe-area-inset-bottom,0px));z-index:90;min-height:78px;padding:5px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;border:1px solid rgba(142,160,179,.28);border-radius:28px;background:rgba(17,25,35,.94);box-shadow:0 14px 42px rgba(0,0,0,.52),0 1px 0 rgba(255,255,255,.04) inset;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}.fc-mobile-nav-item{min-width:0;min-height:68px;padding:7px 3px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;border-radius:22px;background:transparent;color:var(--dim);text-decoration:none;font-size:10.5px;font-weight:850;line-height:1}.fc-mobile-nav-item svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.fc-mobile-nav-item.active{background:var(--lime);color:#0b0f14;box-shadow:0 6px 18px rgba(186,255,50,.18)}}
     @media(min-width:1440px){.sideAd{display:block}}
-    /* 광고는 본문과 함께 스크롤하고, 투명한 탐색창은 뒤쪽 광고 클릭을 막는다. */
-    .adSlot.sideAd{position:absolute;z-index:5}
-    .adSlot.bottomAd{position:relative;z-index:1;left:auto;bottom:auto;transform:none;width:min(728px,100%);margin:36px auto 0}
+    .adSlot.sideAd{position:fixed;z-index:5}
+    .adSlot.bottomAd{position:fixed;z-index:990;left:50%;bottom:0;transform:translateX(-50%);width:min(728px,calc(100% - 24px));margin:0}
     body.searching #searchModal{pointer-events:auto;z-index:10020}
     body.searching .adSlot.adReady{z-index:5}
     .modal{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:auto}
-    @media(max-width:760px){.adSlot.bottomAd{bottom:auto;width:min(320px,100%);margin-bottom:0}}
+    @media(max-width:760px){.adSlot.bottomAd{bottom:calc(100px + env(safe-area-inset-bottom,0px));width:min(320px,calc(100% - 16px))}}
   
 @media(max-width:780px){
   .fc-mobile-bottom-nav{min-height:50px!important;padding:3px!important;border-radius:22px!important;bottom:max(8px,env(safe-area-inset-bottom,0px))!important}
