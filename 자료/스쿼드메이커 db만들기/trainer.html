@@ -125,11 +125,11 @@ body{padding-bottom:40px}
 <style>
 .fc-tool-ad{position:fixed;z-index:990;overflow:hidden;text-align:center;opacity:0;visibility:hidden;pointer-events:none}
 .fc-tool-ad.adReady{opacity:1;visibility:visible;pointer-events:auto}
-.fc-tool-ad.side{display:none;position:absolute;z-index:5;top:120px;width:160px;height:600px}
+.fc-tool-ad.side{display:none;position:fixed;z-index:5;top:120px;width:160px;height:600px}
 .fc-tool-ad.left{left:20px}.fc-tool-ad.right{right:20px}
-.fc-tool-ad.bottom{position:relative;z-index:1;width:min(728px,calc(100vw - 24px));height:90px;margin:28px auto 0}
+.fc-tool-ad.bottom{position:fixed;z-index:990;left:50%;bottom:0;transform:translateX(-50%);width:min(728px,calc(100vw - 24px));height:90px}
 @media(min-width:1440px){.fc-tool-ad.side{display:block}}
-@media(max-width:780px){.fc-tool-ad.bottom{width:min(320px,calc(100vw - 24px));height:100px}}
+@media(max-width:780px){.fc-tool-ad.bottom{bottom:calc(100px + env(safe-area-inset-bottom,0px));width:min(320px,calc(100vw - 24px));height:100px}}
 </style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8019320351145896" crossorigin="anonymous"></script>
 </head>

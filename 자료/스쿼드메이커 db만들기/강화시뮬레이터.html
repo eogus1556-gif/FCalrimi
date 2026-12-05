@@ -187,7 +187,6 @@
 <style>
 .fc-mobile-bottom-nav{display:none}
 @media(max-width:780px){
-  .page{margin-bottom:220px}
   .fc-tool-ad.bottom{bottom:calc(100px + env(safe-area-inset-bottom,0px))}
   .fc-mobile-bottom-nav{position:fixed;left:11px;right:11px;bottom:max(11px,env(safe-area-inset-bottom,0px));z-index:90;min-height:78px;padding:5px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;border:1px solid rgba(142,160,179,.28);border-radius:28px;background:rgba(17,25,35,.94);box-shadow:0 14px 42px rgba(0,0,0,.52);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
   .fc-mobile-nav-item{min-width:0;min-height:68px;padding:7px 1px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;border-radius:22px;background:transparent;color:#8a98a8;text-decoration:none;font-size:10px;font-weight:850;line-height:1;white-space:nowrap}
@@ -200,7 +199,7 @@
 @media(max-width:780px){.page{margin-bottom:220px}}
 .fc-tool-ad{position:fixed;z-index:990;overflow:hidden;text-align:center;opacity:0;visibility:hidden;pointer-events:none}
 .fc-tool-ad.adReady{opacity:1;visibility:visible;pointer-events:auto}
-.fc-tool-ad.side{display:none;position:absolute;z-index:5;top:120px;width:160px;height:600px}
+.fc-tool-ad.side{display:none;position:fixed;z-index:5;top:120px;width:160px;height:600px}
 .fc-tool-ad.left{left:20px}.fc-tool-ad.right{right:20px}
 .fc-tool-ad.bottom{left:50%;bottom:0;transform:translateX(-50%);width:min(728px,calc(100vw - 24px));height:90px}
 @media(min-width:1440px){.fc-tool-ad.side{display:block}}
@@ -214,11 +213,10 @@
 .page .field .select-hint{bottom:5px;font-size:10px}
 .page .topbar{height:54px;flex:0 0 54px}
 .page #enhance{height:56px;flex:0 0 56px}
-.fc-tool-ad.bottom{position:relative;left:auto;bottom:auto;transform:none;margin:28px auto 40px}
 @media(max-width:780px){
   .page{height:100svh;min-height:520px;margin-top:0}
   .page .field{flex-basis:clamp(270px,36svh,305px)}
-  .fc-tool-ad.bottom{margin-top:24px;margin-bottom:calc(106px + env(safe-area-inset-bottom,0px))}
+  .fc-tool-ad.bottom{bottom:calc(100px + env(safe-area-inset-bottom,0px))}
 }
 
 @media(max-width:780px){
@@ -232,7 +230,6 @@
   .page{height:calc(100svh - 64px - env(safe-area-inset-bottom,0px) - var(--webapp-top-safe,0px));min-height:0}
   .page .field{flex:0 0 clamp(190px,34svh,280px)}
   .page .panel{min-height:0;overflow-y:auto}
-  .fc-tool-ad.bottom{margin-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
 }
 html.ios-webapp{--webapp-top-safe:max(44px,env(safe-area-inset-top,0px))}
 html.ios-webapp body{padding-top:var(--webapp-top-safe)}
