@@ -2082,7 +2082,14 @@ function cardGoldHtml(spid,idx){                   // 원래 금빛특성 또는
 }
 
 function jPlayerNameNorm(s){return String(s||'').normalize('NFKC').toLowerCase().replace(/[·.'’`\-_/\s]/g,'');}
-function jerseyPlayerRecord(name){
+let _jerseyNameIds=null;
+function jerseyNameIsUnique(name){
+  if(!_jerseyNameIds){_jerseyNameIds=new Map();for(const p of PLAYERS){const ids=_jerseyNameIds.get(p[I.name])||new Set();ids.add(+p[I.spid]%1000000);_jerseyNameIds.set(p[I.name],ids);}}
+  return (_jerseyNameIds.get(name)||new Set()).size===1;
+}
+function jerseyPlayerRecord(name,spid){
+  const id=+spid%1000000,byId=JERSEY&&JERSEY.by_player_id;
+  if(id&&byId){if(byId[String(id)])return byId[String(id)];return jerseyNameIsUnique(name)?JERSEY.by_korean_name?.[name]||null:null;}
   const map=JERSEY&&JERSEY.by_korean_name;if(!map)return null;
   if(map[name])return map[name];
   if(!_jerseyNameIndex){
@@ -2096,7 +2103,9 @@ function jerseyPlayerRecord(name){
   return matches.length===1?matches[0]:null;
 }
 function jTeamNorm(s){return String(s||'').normalize('NFKC').replace(/^\((국가|Nation)\)\s*/i,'').toLowerCase().replace(/[.'’`\-_/\s]/g,'').replace(/^(afc|fc|cf)/,'').replace(/(afc|fc|cf)$/,'');}
-function abilityJerseyRecord(name){
+function abilityJerseyRecord(name,spid){
+  const id=+spid%1000000,byId=ABILITY_JERSEY&&ABILITY_JERSEY.by_player_id;
+  if(id&&byId){if(byId[String(id)])return byId[String(id)];return jerseyNameIsUnique(name)?ABILITY_JERSEY.by_korean_name?.[name]||null:null;}
   const map=ABILITY_JERSEY&&ABILITY_JERSEY.by_korean_name;if(!map)return jerseyPlayerRecord(name);
   if(map[name])return map[name];const norm=jPlayerNameNorm(name),matches=[];
   for(const [k,v] of Object.entries(map)){const n=jPlayerNameNorm(k);if(n===norm)return v;if(Math.min(n.length,norm.length)>=3&&(n.endsWith(norm)||norm.endsWith(n)))matches.push(v);}
@@ -2106,7 +2115,7 @@ let _careerTeamIndex=null;
 const CAREER_TEAM_ALIASES={brentford:'브렌트퍼드',blackburnrovers:'블랙번 로버스',nottinghamforest:'노팅엄 포리스트'};
 function careerTeamIndex(){
   if(_careerTeamIndex)return _careerTeamIndex;
-  const byNorm=new Map(),playerTeams=new Map();
+  const byNorm=new Map(),playerTeams=new Map(),playerTeamsById=new Map();
   for(const map of [JERSEY&&JERSEY.by_korean_name||{},ABILITY_JERSEY&&ABILITY_JERSEY.by_korean_name||{}])
     for(const [playerName,rec] of Object.entries(map)){
       const playerKey=jPlayerNameNorm(playerName),set=playerTeams.get(playerKey)||new Set();
@@ -2123,14 +2132,27 @@ function careerTeamIndex(){
       }
       if(set.size)playerTeams.set(playerKey,set);
     }
-  for(const set of playerTeams.values())for(const norm of set)byNorm.get(norm).players++;
-  return _careerTeamIndex={byNorm,playerTeams};
+  for(const map of [JERSEY&&JERSEY.by_player_id||{},ABILITY_JERSEY&&ABILITY_JERSEY.by_player_id||{}])
+    for(const [id,rec] of Object.entries(map)){
+      const set=playerTeamsById.get(id)||new Set();
+      for(const [teamName,t] of Object.entries(rec.teams||{})){
+        if(t?.kind==='nation')continue;const norm=jTeamNorm(teamName);if(!norm)continue;set.add(norm);
+        if(!byNorm.has(norm))byNorm.set(norm,{key:`career:${norm}`,norm,name:teamName,aliases:[],players:0});
+      }
+      for(const teamName of rec.career||[]){const norm=jTeamNorm(teamName);if(!norm)continue;set.add(norm);
+        if(!byNorm.has(norm))byNorm.set(norm,{key:`career:${norm}`,norm,name:CAREER_TEAM_ALIASES[norm]||teamName,aliases:[],players:0});}
+      if(set.size)playerTeamsById.set(id,set);
+    }
+  for(const set of playerTeamsById.values())for(const norm of set)byNorm.get(norm).players++;
+  return _careerTeamIndex={byNorm,playerTeams,playerTeamsById};
 }
 function careerKeyNorm(key){return String(key||'').startsWith('career:')?String(key).slice(7):'';}
 const EMPTY_CAREER_SET=new Set();
 function playerCareerSet(p){
   if(!p)return EMPTY_CAREER_SET;
-  return careerTeamIndex().playerTeams.get(jPlayerNameNorm(p[I.name]))||EMPTY_CAREER_SET;
+  const index=careerTeamIndex(),id=String(+p[I.spid]%1000000);
+  if(index.playerTeamsById.has(id))return index.playerTeamsById.get(id);
+  return jerseyNameIsUnique(p[I.name])?index.playerTeams.get(jPlayerNameNorm(p[I.name]))||EMPTY_CAREER_SET:EMPTY_CAREER_SET;
 }
 function playerHasCareer(p,key){const norm=careerKeyNorm(key);return !!(norm&&playerCareerSet(p).has(norm));}
 function playerHasTeamFilter(p,key){
@@ -2193,12 +2215,12 @@ const CAREER_CLUB_OVERRIDES={
 function abilityCareerRows(p){
   const official=NEXON_CAREERS.get((+(p&&p[I.spid]))%1000000);
   if(official?.length)return official;
-  const name=p&&p[I.name],rec=abilityJerseyRecord(name),rows=[],seenTeams=new Set();
+  const name=p&&p[I.name],spid=p&&p[I.spid],rec=abilityJerseyRecord(name,spid),rows=[],seenTeams=new Set();
   if(rec&&rec.teams)for(const [ko,t] of Object.entries(rec.teams)){if(t.kind==='nation')continue;const teamNorm=jTeamNorm(ko),hist=Array.isArray(t.history)?t.history:[];
     if(teamNorm)seenTeams.add(teamNorm);
     if(hist.length)hist.forEach(h=>rows.push({season:h.season||'-',team:ko||h.team||'-',loan:/loan|임대/i.test(String(h.team||''))?'임대':'-'}));
     else rows.push({season:'-',team:ko,loan:'-'});}
-  for(const clubName of jerseyPlayerRecord(name)?.career||[]){const norm=jTeamNorm(clubName);if(!norm||seenTeams.has(norm))continue;
+  for(const clubName of jerseyPlayerRecord(name,spid)?.career||[]){const norm=jTeamNorm(clubName);if(!norm||seenTeams.has(norm))continue;
     seenTeams.add(norm);rows.push({season:'-',team:CAREER_TEAM_ALIASES[norm]||clubName,loan:'-'});}
   // 등번호 원문에 없는 클럽만 FC온라인의 career 목록으로 보완한다.
   // applied(특수/관계 팀컬러)와 국가대·시즌단일은 절대 클럽 경력에 넣지 않는다.
@@ -2235,7 +2257,7 @@ function jerseyPersonHtml(rank,cls,colors){
 function jerseyHtml(idx,slotPos){
   if(!showJersey||slotPos==='SUB'||!JERSEY||!TCFULL)return '';
   const s=squad[idx],p=s&&byId(s.spid);if(!p)return '';
-  const playerRec=jerseyPlayerRecord(p[I.name]);
+  const playerRec=jerseyPlayerRecord(p[I.name],s.spid);
   if(!playerRec||!playerRec.verified)return '';
   const no=receivedSocNo(s,posOf(idx,p)),tc=no!=null&&TCFULL[no];if(!tc)return '';
   const team=jerseyTeamRecord(playerRec,tc.n),ranks=jerseyNumberRanks(team);if(!ranks.length)return '';
@@ -2555,9 +2577,9 @@ function finishDrag(){
 function onCancel(){if(pd)clearTimeout(pd.holdT);finishDrag();pd=null;}
 function openJerseyHistory(idx){
   const s=squad[idx],p=s&&byId(s.spid); if(!p)return;
-  const rec=jerseyPlayerRecord(p[I.name]);
+  const rec=jerseyPlayerRecord(p[I.name],s.spid);
   if(!rec)return;
-  window.open(`/jersey.html?player=${encodeURIComponent(p[I.name])}`,'_blank','noopener');
+  window.open(`/jersey.html?pid=${+s.spid%1000000}`,'_blank','noopener');
 }
 function onUp(e){
   if(!pd)return;
