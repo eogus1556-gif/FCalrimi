@@ -29,6 +29,8 @@
 .squadImportModal{position:fixed;inset:0;z-index:1200;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(3,6,10,.82)}.squadImportModal.on{display:flex}.squadImportBox{width:min(430px,100%);padding:22px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:0 20px 60px rgba(0,0,0,.55)}.squadImportBox h2{margin:0 0 7px;font-size:19px}.squadImportBox p{margin:0 0 17px;color:var(--dim);font-size:12px;line-height:1.5}.squadImportBox input{width:100%;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--surface2);color:var(--text);font-size:16px;outline:none}.squadImportBox input:focus{border-color:var(--lime)}.squadImportActions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}.squadImportActions button{padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface2);color:var(--text);font-weight:800}.squadImportActions button[type=submit]{border-color:var(--lime);background:var(--lime);color:#091018}
 
 @media(max-width:780px){
+  .app{padding-top:calc(env(safe-area-inset-top,0px) + 8px)}
+  .pageMenu{top:calc(env(safe-area-inset-top,0px) + 66px)}
   .squadImportLink{display:inline-flex!important;max-width:145px;padding:6px 8px;font-size:11px;line-height:1.25;white-space:normal;text-align:center}
   .fc-mobile-bottom-nav{min-height:50px!important;padding:3px!important;border-radius:22px!important;bottom:max(8px,env(safe-area-inset-bottom,0px))!important}
   .fc-mobile-nav-item{min-height:42px!important;padding:3px 1px 2px!important;gap:2px!important;border-radius:17px!important}
