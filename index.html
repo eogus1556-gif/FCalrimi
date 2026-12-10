@@ -2694,7 +2694,7 @@
 
   // players.json 캐시 버전 — 선수 데이터(players.json)를 갱신해 배포할 때마다 이 값을 바꾸면
   // 브라우저·CDN이 옛 파일을 캐시하고 있어도 새 파일을 강제로 다시 받아옵니다.
-  const PLAYERS_VER = '20261126-dr-26kb';
+  const PLAYERS_VER = '20261210-evo-25fsl-25hr';
   // 크롤링 탐지용 표식(canary) — 실제로 존재하지 않는 선수. 화면엔 절대 노출하지 않음.
   const CANARY_SPIDS = new Set([863990001, 863990002, 863990003]);
   const PLAYERS_CACHE = 'fc-players-cache-v1';   // 선수데이터 로컬 캐시 (검색 즉시 로드용)
@@ -4150,7 +4150,8 @@
   const MAX_RESULTS = 20;
 
   function seasonIcon(seasonId){
-    return seasonId ? `<img src="https://ssl.nexon.com/s2/game/fc/online/obt/externalAssets/new/season/${seasonId}.png" alt="" loading="lazy" onerror="this.remove()">` : '';
+    const icon = ({894: 'evo_25fsl', 895: 'evo_25hr'})[seasonId] || seasonId;
+    return seasonId ? `<img src="https://ssl.nexon.com/s2/game/fc/online/obt/externalAssets/new/season/${icon}.png" alt="" loading="lazy" onerror="this.remove()">` : '';
   }
   // 얼굴 사진: 시즌 무관 선수 고유번호(spid 뒤 6자리) 기준. 실패 시 이미지 제거 → 포지션 배지 노출
   function faceImg(spid){
