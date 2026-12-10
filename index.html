@@ -4149,9 +4149,39 @@
 
   const MAX_RESULTS = 20;
 
+  // 넥슨 공식 seasonid.json의 seasonImg 파일명. 숫자 시즌 ID를 URL로 쓰면 다수의 아이콘이 404가 된다.
+  const SEASON_ICON_FILE = {
+    100:'icontm.png', 101:'icon.png', 111:'icon_m.png', 113:'25im_sp.png', 114:'25im_fb.png', 201:'nhd.png',
+    202:'tki.png', 206:'tb.png', 207:'tt.png', 210:'gr.png', 211:'19toty.png', 212:'18toty.png',
+    213:'mcicon.png', 214:'tc.png', 215:'19tots.png', 216:'hot.png', 217:'coc.png', 218:'otw.png',
+    219:'19ng.png', 220:'20toty.png', 221:'19ucl.png', 222:'20totn.png', 225:'tkl.png', 230:'20tots.png',
+    231:'vtr.png', 233:'mog.png', 234:'lh.png', 236:'la.png', 237:'mc.png', 238:'20ng.png',
+    239:'20klb.png', 240:'21toty.png', 241:'21totn.png', 242:'20ucl.png', 246:'up.png', 247:'2012kh.png',
+    249:'ntg.png', 250:'21tots.png', 251:'ebs.png', 252:'cap.png', 253:'boe21.png', 254:'cfa.png',
+    256:'btb.png', 257:'21klb.png', 258:'22toty.png', 259:'22totn.png', 260:'21ucl.png', 261:'22hr.png',
+    262:'21ng.png', 264:'fa.png', 265:'lol.png', 267:'22tots.png', 268:'ln.png', 270:'spl.png',
+    272:'bwc.png', 273:'wc22.png', 274:'rmcf.png', 276:'22ng.png', 277:'22klb.png', 278:'23toty.png',
+    279:'23totn.png', 280:'22ucl.png', 281:'23hr.png', 283:'hg.png', 284:'rtn.png', 287:'23tots.png',
+    289:'cc.png', 290:'fca.png', 291:'23hw.png', 293:'22kfa.png', 294:'21kfa.png', 295:'2019kfa.png',
+    297:'mcfc.png', 298:'kfa.png', 300:'live.png', 317:'17.png', 318:'18.png', 319:'19.png',
+    320:'20.png', 321:'21.png', 322:'22.png', 323:'23.png', 324:'24.png', 500:'plc.png',
+    501:'18pls.png', 502:'19pla.png', 503:'19pls.png', 504:'20kl.png', 506:'20pla.png', 507:'21kl.png',
+    508:'21pla.png', 510:'22kl.png', 511:'22pla.png', 512:'23kl.png', 513:'23pla.png', 514:'24kl.png',
+    515:'24pla.png', 516:'25kl.png', 517:'25pla.png', 518:'26kl.png', 519:'26pla.png', 801:'jva.png',
+    802:'dc.png', 804:'23ng.png', 805:'23klb.png', 806:'23kfa.png', 807:'24toty.png', 808:'24totn.png',
+    810:'23ucl.png', 811:'24hr.png', 812:'lki.png', 813:'jnm.png', 814:'ut.png', 815:'eu24.png',
+    818:'ld.png', 820:'24tots.png', 821:'mdl.png', 825:'cu.png', 826:'24ep.png', 827:'bdo.png',
+    828:'bld.png', 829:'gru.png', 830:'24klb.png', 831:'25toty.png', 832:'25totn.png', 834:'24ucl.png',
+    835:'25hr.png', 836:'wb.png', 839:'no7.png', 840:'le.png', 844:'25tots.png', 845:'ch.png',
+    846:'dcb.png', 848:'ws.png', 850:'25fsl.png', 851:'25dp.png', 852:'fac.png', 853:'25kb.png',
+    854:'26toty.png', 855:'26totn.png', 856:'25ucl.png', 858:'26hr.png', 861:'wg.png', 862:'khd.png',
+    863:'ptg.png', 864:'tk.png', 866:'26tots.png', 867:'spt.png', 868:'26fsl.png', 877:'uc.png',
+    878:'26up.png', 879:'lki2.png', 881:'dr.png', 883:'26kb.png', 885:'evo_ep.png', 886:'evo_cu.png',
+    894:'evo_25fsl.png', 895:'evo_25hr.png'
+  };
   function seasonIcon(seasonId){
-    const icon = ({894: 'evo_25fsl', 895: 'evo_25hr'})[seasonId] || seasonId;
-    return seasonId ? `<img src="https://ssl.nexon.com/s2/game/fc/online/obt/externalAssets/new/season/${icon}.png" alt="" loading="lazy" onerror="this.remove()">` : '';
+    const file = SEASON_ICON_FILE[seasonId];
+    return file ? `<img src="https://ssl.nexon.com/s2/game/fc/online/obt/externalAssets/new/season/${file}" alt="" loading="lazy" onerror="this.remove()">` : '';
   }
   // 얼굴 사진: 시즌 무관 선수 고유번호(spid 뒤 6자리) 기준. 실패 시 이미지 제거 → 포지션 배지 노출
   function faceImg(spid){
