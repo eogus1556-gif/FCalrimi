@@ -17,9 +17,14 @@ async function official(method, values) {
     body: body.toString(),
     signal: AbortSignal.timeout(15000)
   });
-  if (!response.ok) throw new Error(`Official SquadMaker HTTP ${response.status}`);
-  const data = await response.json();
-  if (data?.ResultCode !== 1) throw new Error(data?.ResultMsg || '스쿼드 조회 실패');
+  if (!response.ok || !(response.headers.get('content-type') || '').includes('json')) {
+    throw new Error('nexon_unavailable');
+  }
+  const data = await response.json().catch(() => { throw new Error('nexon_unavailable'); });
+  if (data?.ResultCode !== 1) {
+    if (/점검|정비|maintenance|temporarily unavailable/i.test(String(data?.ResultMsg || ''))) throw new Error('nexon_unavailable');
+    throw new Error(data?.ResultMsg || '스쿼드 조회 실패');
+  }
   return data.ResultData || {};
 }
 
@@ -59,6 +64,7 @@ export async function onRequestGet({ request }) {
     return json({ nickname: result.strCharacterName || nickname, formation: squad.formation || '', players });
   } catch (error) {
     console.error('Official SquadMaker request failed', error);
+    if (error.message === 'nexon_unavailable') return json({ error: '넥슨 점검 또는 연결 문제로 내 스쿼드를 불러올 수 없습니다. 점검이 끝난 뒤 다시 시도해 주세요.', code: 'NEXON_UNAVAILABLE' }, 503);
     return json({ error: '스쿼드를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.' }, 502);
   }
 }
