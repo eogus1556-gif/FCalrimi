@@ -4818,7 +4818,7 @@ document.getElementById('nexonForm').addEventListener('submit',async event=>{
   let loaded=null,loadError='';
   try{
     const response=await fetch(`/api/nexon-lineup?nickname=${encodeURIComponent(nickname)}`,{signal:controller.signal,cache:'no-store'});
-    if(!(response.headers.get('content-type')||'').includes('application/json'))throw new Error('넥슨 연결 기능을 배포한 뒤 다시 시도해 주세요.');
+    if(!(response.headers.get('content-type')||'').includes('application/json'))throw new Error('넥슨 점검 또는 연결 문제로 내 스쿼드를 불러올 수 없습니다. 점검이 끝난 뒤 다시 시도해 주세요.');
     const data=await response.json();
     if(!response.ok)throw new Error(data.error||`요청 오류 ${response.status}`);
     const players=data.players.map(item=>{const officialOnly=!byId(item.spid);return {...item,card:nexonCard(item),officialOnly};});
