@@ -17,7 +17,7 @@ async function official(method, values) {
     body: body.toString(),
     signal: AbortSignal.timeout(15000)
   });
-  if (!response.ok || !(response.headers.get('content-type') || '').includes('json')) {
+  if (!response.ok) {
     throw new Error('nexon_unavailable');
   }
   const data = await response.json().catch(() => { throw new Error('nexon_unavailable'); });
