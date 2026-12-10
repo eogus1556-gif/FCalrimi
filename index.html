@@ -1614,12 +1614,12 @@
     </div>
   </div>
 
-  <!-- 커스텀 갱신시간 설정 (갱신시간 미확인 선수) -->
+  <!-- 즐겨찾기 선수의 개인 갱신시간 설정 -->
   <div class="modal-overlay" id="ctOverlay" onclick="if(event.target===this) closeCustomTime()">
     <div class="modal">
       <button class="modal-close" onclick="closeCustomTime()">&times;</button>
       <h2>갱신시간 직접 설정</h2>
-      <p class="modal-sub"><b id="ctTitle" style="color:var(--lime)"></b><br>이 선수는 아직 갱신시간이 등록되지 않았어요. 알고 있는 갱신시간을 직접 설정하면 나만의 시계·알림에 반영돼요. (앱을 꺼도 이 시간 기준으로 알림)</p>
+      <p class="modal-sub"><b id="ctTitle" style="color:var(--lime)"></b><br><span id="ctDescription">갱신시간을 직접 설정하면 즐겨찾기 시계와 알림에 반영돼요. (로그인하면 앱을 꺼도 이 시간 기준으로 알림)</span></p>
       <label for="ctHj">홀수시 / 짝수시</label>
       <select id="ctHj" class="free-select" style="width:100%; padding:12px 14px;">
         <option value="홀">홀수시 (1·3·5…시)</option>
@@ -4034,8 +4034,8 @@
     for(const spid of Object.keys(favs).map(Number)){
       const p = bySpid(spid);
       if(!p) continue;
-      // 확정 갱신시간이 없으면 유저가 직접 설정한 커스텀 시간을 사용
-      const eff = p.hj ? { hj: p.hj, min: p.min } : (_customTimes[spid] || null);
+      // 개인 설정 시간이 있으면 공식 갱신시간보다 먼저 적용한다.
+      const eff = _customTimes[spid] || (p.hj ? { hj: p.hj, min: p.min } : null);
       if(!eff || !eff.hj) continue;
       const n = nextInMin(eff.hj, eff.min);
       if(n < 0){ prevLeft[spid] = n; continue; }
@@ -4942,7 +4942,7 @@
           const { error } = await sb.from('favorites').upsert({ user_id: sbProfile.id, spid, removed_at: null });
           if(error) return false;
           (favApi._cache = favApi._cache || {})[spid] = true;
-          requestPushSelfSync();
+          await requestPushSelfSync();
           return true;
         }catch(e){ return false; }
       }
@@ -4979,7 +4979,7 @@
     favApi._cacheAt = 0;
   });
 
-  // 커스텀 갱신시간: 갱신시간 미확인 선수를 즐겨찾기한 유저가 직접 설정한 시간.
+  // 커스텀 갱신시간: 즐겨찾기한 유저가 공식 시간 대신 직접 설정한 시간.
   // 로그인 시 서버(custom_times) 저장 → 기기 동기화 + 앱 꺼도 푸시. 비로그인은 localStorage.
   const customTimeApi = {
     _cache: null,
@@ -5009,7 +5009,7 @@
           const { error } = await sb.from('custom_times').upsert({ user_id: sbProfile.id, spid, hj, min });
           if(error) return false;
           (customTimeApi._cache = customTimeApi._cache || {})[spid] = { hj, min };
-          requestPushSelfSync();
+          await requestPushSelfSync();
           return true;
         }catch(e){ return false; }
       }
@@ -5023,9 +5023,10 @@
     async remove(spid){
       if(sbProfile && sb){
         try{
-          await sb.from('custom_times').delete().eq('user_id', sbProfile.id).eq('spid', spid);
+          const { error } = await sb.from('custom_times').delete().eq('user_id', sbProfile.id).eq('spid', spid);
+          if(error) return false;
           if(customTimeApi._cache) delete customTimeApi._cache[spid];
-          requestPushSelfSync();
+          await requestPushSelfSync();
           return true;
         }catch(e){ return false; }
       }
@@ -5115,10 +5116,10 @@
       const p = bySpid(spid);
       if(!p) return null;
       const confirmed = !!p.hj;
-      const ct = (!confirmed && _customTimes[spid]) ? _customTimes[spid] : null;   // 커스텀 시간
+      const ct = _customTimes[spid] || null;   // 공식 시간이 있어도 개인 설정을 우선한다.
       const rep = (!confirmed && !ct) ? reportTimeOf(spid) : null;                  // 유저 제보 대표시간
-      const hj = confirmed ? p.hj : (ct ? ct.hj : (rep ? rep.hj : ''));
-      const min = confirmed ? (p.min == null ? -1 : p.min) : (ct ? ct.min : (rep ? rep.min : -1));
+      const hj = ct ? ct.hj : (confirmed ? p.hj : (rep ? rep.hj : ''));
+      const min = ct ? ct.min : (confirmed ? (p.min == null ? -1 : p.min) : (rep ? rep.min : -1));
       return {
         id: p.id, name: p.name, season: p.season,
         seasonId: Math.floor(p.id / 1000000),
@@ -5135,9 +5136,7 @@
       : `즐겨찾기 ${rows.length}장 · 로그인하시면 모바일에서도 알림을 받아 보실 수 있어요.`;
     listEl.innerHTML = rows.map(r => {
       let rightHtml;
-      if(r.confirmed){
-        rightHtml = `${timerChip(r.hj, r.min, 'f-timer', r.id)}<span class="f-refresh">${r.refresh}</span>`;
-      }else if(r.custom && r.estimated){
+      if(r.custom && r.estimated){
         const range = (() => {
           const low = Number(r.estimated.low), high = Number(r.estimated.high);
           const lp = low < 60 ? '짝수' : '홀수', hp = high < 60 ? '짝수' : '홀수';
@@ -5151,6 +5150,9 @@
         rightHtml = `${timerChip(r.hj, r.min, 'f-timer', r.id)}`
           + `<span class="f-refresh" title="내가 직접 설정한 갱신시간">⏰ ${r.refresh} <span style="color:var(--text-dim)">(내 설정)</span></span>`
           + `<button class="fav-remove" onclick="event.stopPropagation(); openCustomTime(${r.id})">수정</button>`;
+      }else if(r.confirmed){
+        rightHtml = `${timerChip(r.hj, r.min, 'f-timer', r.id)}<span class="f-refresh">${r.refresh}</span>`
+          + `<button class="fav-remove" onclick="event.stopPropagation(); openCustomTime(${r.id})">⏰ 직접 설정</button>`;
       }else if(r.report){
         // 미확인이지만 유저 제보 대표시간 있음: 주황색 시간 + '유저 제보' 딱지 (+ 내 커스텀 설정 가능)
         rightHtml = `${timerChip(r.hj, r.min, 'f-timer', r.id)}`
@@ -5189,9 +5191,14 @@
     _ctTarget = spid;
     const cur = _customTimes[spid] || null;
     document.getElementById('ctTitle').textContent = `${p.season || ''} ${p.name}`.trim();
-    document.getElementById('ctHj').value = cur ? cur.hj : '홀';
-    document.getElementById('ctMin').value = cur ? cur.min : '';
-    document.getElementById('ctRemoveBtn').style.display = cur ? '' : 'none';
+    document.getElementById('ctDescription').textContent = p.hj
+      ? `공식 갱신시간 ${refreshLabel(p.hj, p.min)} 대신 내 설정으로 즐겨찾기 시계와 알림을 받습니다. 설정을 삭제하면 공식 시간으로 돌아갑니다.`
+      : '갱신시간을 직접 설정하면 즐겨찾기 시계와 알림에 반영돼요. 로그인하면 앱을 꺼도 이 시간 기준으로 알림을 받을 수 있어요.';
+    document.getElementById('ctHj').value = cur ? cur.hj : (p.hj || '홀');
+    document.getElementById('ctMin').value = cur ? cur.min : (p.hj && p.min != null ? p.min : '');
+    const removeBtn = document.getElementById('ctRemoveBtn');
+    removeBtn.style.display = cur ? '' : 'none';
+    removeBtn.textContent = p.hj ? '내 설정 삭제 · 공식 시간 사용' : '설정 삭제';
     document.getElementById('ctError').textContent = '';
     document.getElementById('ctOverlay').classList.add('show');
     setTimeout(() => { const m = document.getElementById('ctMin'); if(m) m.focus(); }, 50);
@@ -5214,11 +5221,13 @@
   }
   async function removeCustomTime(){
     if(_ctTarget == null) return;
-    await customTimeApi.remove(_ctTarget);
+    const ok = await customTimeApi.remove(_ctTarget);
+    if(!ok){ document.getElementById('ctError').textContent = '설정 삭제에 실패했어요. 잠시 후 다시 시도해주세요.'; return; }
     delete _customTimes[_ctTarget];
     removeEstimatedTimeMeta(_ctTarget);
     closeCustomTime();
     await renderFavorites();
+    checkAlarms();
   }
 
   // ---------- 커뮤니티 ----------
