@@ -867,9 +867,9 @@ button{cursor:pointer;}
 .fc-pos{display:inline-block;border-left:3px solid var(--pos-color,transparent);padding-left:4px;line-height:1.1;white-space:nowrap}
 
 @media(max-width:780px){
-  .fc-mobile-bottom-nav{min-height:50px!important;padding:3px!important;border-radius:22px!important;bottom:max(8px,env(safe-area-inset-bottom,0px))!important}
-  .fc-mobile-nav-item{min-height:42px!important;padding:3px 1px 2px!important;gap:2px!important;border-radius:17px!important}
-  .fc-mobile-nav-item svg{width:20px!important;height:20px!important}
+  .fc-mobile-bottom-nav{min-height:56px!important;padding:3px!important;border-radius:22px!important;bottom:max(8px,env(safe-area-inset-bottom,0px))!important}
+  .fc-mobile-nav-item{min-height:48px!important;padding:3px 1px 2px!important;gap:2px!important;border-radius:17px!important}
+  .fc-mobile-nav-item svg{width:21px!important;height:21px!important}
 }
 
 
@@ -1046,18 +1046,19 @@ button{cursor:pointer;}
 <div class="nexonModal adClearModal" id="nexonModal" onclick="if(event.target===this)closeNexonLineup()">
   <div class="nexonBox" role="dialog" aria-modal="false" aria-label="내 스쿼드 불러오기">
     <h3>내 스쿼드 불러오기</h3>
-    <p>넥슨 공식 스쿼드메이커에 공개된 게임 내 대표팀 스쿼드를 닉네임으로 불러옵니다. 현재 작업 중인 스쿼드가 있으면 가져오기 전에 확인합니다.</p>
+    <p>닉네임으로 게임 내 대표팀을, 스쿼드 ID로 공홈 피드에 공유된 스쿼드를 불러옵니다. 현재 작업 중인 스쿼드가 있으면 가져오기 전에 확인합니다.</p>
     <form class="nexonForm" id="nexonForm">
-      <input id="nexonNickname" type="search" maxlength="16" placeholder="닉네임" aria-label="닉네임" required>
+      <select id="nexonLookupMode" aria-label="불러오기 방식"><option value="nickname">닉네임</option><option value="feedId">스쿼드 ID</option></select>
+      <input id="nexonNickname" type="search" maxlength="24" placeholder="닉네임" aria-label="닉네임 또는 스쿼드 ID" required>
       <button id="nexonSearchBtn" type="submit">검색</button>
     </form>
-    <div class="nexonStatus" id="nexonStatus" aria-live="polite">닉네임을 입력하고 검색해 주세요.</div>
+    <div class="nexonStatus" id="nexonStatus" aria-live="polite">닉네임 또는 스쿼드 ID를 선택해 검색해 주세요.</div>
     <div class="nexonList" id="nexonList"></div>
     <div class="nexonActions"><button type="button" onclick="closeNexonLineup()">닫기</button><button type="button" class="primary" id="nexonImportBtn" onclick="importNexonLineup()" disabled>현재 스쿼드에 불러오기</button></div>
   </div>
 </div>
 
-<div class="nexonLoading adClearModal" id="nexonLoading" role="status" aria-live="polite" aria-label="스쿼드 데이터 불러오는 중"><div class="nexonLoadingBox"><div class="nexonLoadingSpin" aria-hidden="true"></div><h3>스쿼드 데이터 불러오는 중</h3><p><strong id="nexonLoadingName"></strong> 대표팀 선수 정보를 확인하고 있습니다.</p><div class="nexonLoadingProgress" aria-hidden="true"><i></i></div></div></div>
+<div class="nexonLoading adClearModal" id="nexonLoading" role="status" aria-live="polite" aria-label="스쿼드 데이터 불러오는 중"><div class="nexonLoadingBox"><div class="nexonLoadingSpin" aria-hidden="true"></div><h3>스쿼드 데이터 불러오는 중</h3><p><strong id="nexonLoadingName"></strong> 선수 정보를 확인하고 있습니다.</p><div class="nexonLoadingProgress" aria-hidden="true"><i></i></div></div></div>
 
 <!-- ===== 딸깍스쿼드 (AI 모드) 마법사 ===== -->
 <div class="aiWiz" id="aiWiz">
@@ -4753,11 +4754,18 @@ async function loadSquad(){
 const NEXON_XY={GK:[.5,1],SW:[.5,.94],RWB:[.94,.78],RB:[.92,.87],RCB:[.64,.89],CB:[.5,.9],LCB:[.36,.89],LB:[.08,.87],LWB:[.06,.78],RDM:[.64,.70],CDM:[.5,.72],LDM:[.36,.70],RM:[.90,.5],RCM:[.64,.52],CM:[.5,.54],LCM:[.36,.52],LM:[.10,.5],RAM:[.66,.36],CAM:[.5,.35],LAM:[.34,.36],RF:[.75,.23],CF:[.5,.23],LF:[.25,.23],RW:[.88,.12],RS:[.64,.08],ST:[.5,.05],LS:[.36,.08],LW:[.12,.12]};
 let nexonLineup=null;
 let nexonImportJersey=false;
+document.getElementById('nexonLookupMode').addEventListener('change',event=>{
+  const isFeed=event.target.value==='feedId',input=document.getElementById('nexonNickname');
+  input.value='';input.placeholder=isFeed?'공홈 스쿼드 ID':'닉네임';input.maxLength=isFeed?24:16;
+  document.getElementById('nexonStatus').textContent=isFeed?'피드 공유된 스쿼드 ID를 입력해 주세요.':'닉네임을 입력하고 검색해 주세요.';
+  document.getElementById('nexonList').innerHTML='';document.getElementById('nexonImportBtn').disabled=true;
+  nexonLineup=null;input.focus();
+});
 function openNexonLineup(){
   closeSavedSquads();nexonLineup=null;
   document.getElementById('nexonModal').classList.add('on');
   document.getElementById('nexonImportBtn').disabled=true;
-  document.getElementById('nexonStatus').textContent='닉네임을 입력하고 검색해 주세요.';
+  document.getElementById('nexonStatus').textContent=document.getElementById('nexonLookupMode').value==='feedId'?'피드 공유된 스쿼드 ID를 입력해 주세요.':'닉네임을 입력하고 검색해 주세요.';
   document.getElementById('nexonList').innerHTML='';
   document.getElementById('nexonNickname').focus();
   document.body.style.overflow='hidden';
@@ -4807,17 +4815,18 @@ function nexonPlacement(players){
 document.getElementById('nexonForm').addEventListener('submit',async event=>{
   event.preventDefault();nexonLineup=null;
   const nickname=document.getElementById('nexonNickname').value.trim();
+  const isFeed=document.getElementById('nexonLookupMode').value==='feedId';
   const status=document.getElementById('nexonStatus'),list=document.getElementById('nexonList');
   const search=document.getElementById('nexonSearchBtn'),importBtn=document.getElementById('nexonImportBtn');
   if(!nickname)return;
   const loading=document.getElementById('nexonLoading'),started=Date.now();
   document.getElementById('nexonLoadingName').textContent=nickname;
   loading.classList.remove('on');void loading.offsetWidth;loading.classList.add('on');
-  search.disabled=true;importBtn.disabled=true;list.innerHTML='';status.textContent='게임 내 대표팀 스쿼드를 불러오는 중…';
+  search.disabled=true;importBtn.disabled=true;list.innerHTML='';status.textContent=isFeed?'공유 스쿼드를 불러오는 중…':'게임 내 대표팀 스쿼드를 불러오는 중…';
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
   let loaded=null,loadError='';
   try{
-    const response=await fetch(`/api/nexon-lineup?nickname=${encodeURIComponent(nickname)}`,{signal:controller.signal,cache:'no-store'});
+    const response=await fetch(`/api/nexon-lineup?${isFeed?'feedId':'nickname'}=${encodeURIComponent(nickname)}`,{signal:controller.signal,cache:'no-store'});
     if(!(response.headers.get('content-type')||'').includes('application/json'))throw new Error('넥슨 점검 또는 연결 문제로 내 스쿼드를 불러올 수 없습니다. 점검이 끝난 뒤 다시 시도해 주세요.');
     const data=await response.json();
     if(!response.ok)throw new Error(data.error||`요청 오류 ${response.status}`);
@@ -4834,7 +4843,7 @@ document.getElementById('nexonForm').addEventListener('submit',async event=>{
   if(!loaded){status.textContent=loadError;return;}
   const {data,players,starters,bench,partial,missing}=loaded;
   nexonLineup={...data,players};
-  status.textContent=`${data.nickname} 대표팀 · 선발 ${starters.length}명 · 후보 ${bench.length}명`+(partial.length?` · ${partial.length}명은 공식 스쿼드 정보로 표시(세부 능력치 미제공)`:'')+(missing.length?` · 표시 정보 부족 ${missing.length}명`:'');
+  status.textContent=`${data.nickname}${isFeed?'':' 대표팀'} · 선발 ${starters.length}명 · 후보 ${bench.length}명`+(partial.length?` · ${partial.length}명은 공식 스쿼드 정보로 표시(세부 능력치 미제공)`:'')+(missing.length?` · 표시 정보 부족 ${missing.length}명`:'');
   list.innerHTML=players.map(item=>`<div class="nexonPlayer ${item.card?'':'missing'}">${item.starter?'선발':'후보'} ${esc(item.position||'포지션 미확인')} · ${item.card?`${esc(item.card[I.season])} ${esc(item.card[I.name])}`:`선수 ID ${item.spid} (데이터 없음)`} · ${item.grade}강</div>`).join('');
   importBtn.disabled=!!missing.length||starters.length!==11;
 });
