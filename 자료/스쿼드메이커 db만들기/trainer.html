@@ -150,7 +150,8 @@ body{padding-bottom:40px}
 let D, AB, W, GROW, P, TC, WAVE, TRAIT, AB_IDX, trainerLoadFailed=false;
 async function loadTrainerData(){let d,lastError;for(let attempt=0;attempt<2;attempt++){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);try{const response=await fetch('data.json',{cache:'no-cache',signal:controller.signal});if(!response.ok)throw Error(`HTTP ${response.status}`);d=await response.json();break}catch(error){lastError=error}finally{clearTimeout(timer)}if(!attempt)await new Promise(resolve=>setTimeout(resolve,800))}
   if(!d){trainerLoadFailed=true;document.getElementById('main').innerHTML='<div class="panel"><div class="empty">데이터를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.</div></div>';console.warn('집중훈련 데이터 로드 실패',lastError);return}
-  D=d; AB=d.AB; W=d.W; GROW=d.GROW; P=d.P; TC=d.TC; WAVE=d.WAVE; TRAIT=d.TRAIT||{};
+  // data.json의 GROW 값은 현행 강화 OVR 상승표와 다르다. 스쿼드 메이커·강화 화면과 같은 표를 쓴다.
+  D=d; AB=d.AB; W=d.W; GROW=[0,3,4,5,7,9,11,14,18,20,22,24,27,30]; P=d.P; TC=d.TC; WAVE=d.WAVE; TRAIT=d.TRAIT||{};
   AB_IDX=Object.fromEntries(AB.map((k,i)=>[k,i]));
   const params=new URLSearchParams(location.search),spid=params.get('spid');
   if(/^\d+$/.test(spid||'')){
