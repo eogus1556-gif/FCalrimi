@@ -33,6 +33,7 @@ h1{font-size:16px;font-weight:800;letter-spacing:-.02em;margin:0 0 12px;}
 .rItem .pos{color:var(--text);font-weight:800;font-size:12px;}
 .fc-pos{display:inline-block;border-left:3px solid var(--pos-color,transparent);padding-left:4px;line-height:1.1;white-space:nowrap}
 .rItem .ov{font-weight:900;color:var(--lime);min-width:30px;text-align:right;}
+.rItem .ov small{display:block;color:var(--dim);font-size:9px;font-weight:700;white-space:nowrap;}
 .rItem .gt{display:flex;gap:3px;align-items:center;min-width:20px;justify-content:flex-end;}
 .rItem .gtico{width:19px;height:19px;border-radius:4px;}
 .rItem .meta{color:var(--dim);font-size:11.5px;}
@@ -177,7 +178,7 @@ function faceCands(spid,mini){const pid=(+spid)%1000000;
 function faceImg(spid,mini,cls,alt=''){const srcs=faceCands(spid,mini);return `<img class="pface ${cls}" src="${srcs[0]}" data-fb="${srcs.slice(1).join('|')}" alt="${alt}" onerror="fallbackFace(this)">`;}
 function positionColor(pos){const p=String(pos||'').toUpperCase();return p==='GK'?'#f2c84b':/^(ST|CF|LW|RW|LF|RF|LS|RS)$/.test(p)?'#f04e65':/^(CB|LB|RB|LWB|RWB|SW|LCB|RCB)$/.test(p)?'#5b9dff':/^(CAM|CM|CDM|LM|RM|LAM|RAM|LCM|RCM|LDM|RDM)$/.test(p)?'#53bf76':'transparent'}
 function fallbackFace(img){const rest=(img.dataset.fb||'').split('|').filter(Boolean);if(rest.length){img.src=rest.shift();img.dataset.fb=rest.join('|')}else{img.onerror=null;img.style.visibility='hidden'}}
-let cur=null,pos=null,en=1,boost={},trainOn=true;
+let cur=null,pos=null,en=1,adap=5,boost={},trainOn=true;
 let socSel='',socLv=1,relSel='',relLv=1,waveSel='';   // 소속·관계 팀컬러+단계, 강화케미(물결) 별도
 
 function maxSlots(){ return en>=11?6:5; }
@@ -199,7 +200,7 @@ q.addEventListener('input',()=>{
       +`<span class="sn">${r[2]}</span>`
       +`<span class="nm">${r[1]}</span>`
       +`<span class="pos fc-pos" style="--pos-color:${positionColor(r[3])}">${r[3]}</span>`
-      +`<span class="ov">${r[4]}</span>`
+      +`<span class="ov">${r[4]}<small>적응도 5</small></span>`
       +gt+`</div>`;
   }).join('')||'<div class="rItem"><span class="meta">결과 없음</span></div>';
   results.classList.add('show');
@@ -209,7 +210,7 @@ results.addEventListener('click',e=>{
   select(P[+it.dataset.i]); results.classList.remove('show'); q.value='';
 });
 
-function select(row,level=COLLECT_EN){ cur=row; pos=row[3]; en=Math.max(1,Math.min(13,Number(level)||COLLECT_EN)); boost={}; trainOn=true;
+function select(row,level=COLLECT_EN){ cur=row; pos=row[3]; en=Math.max(1,Math.min(13,Number(level)||COLLECT_EN)); adap=5; boost={}; trainOn=true;
   socSel=''; socLv=1; relSel=''; relLv=1; waveSel=''; render(); }
 
 // 케미 보너스 계산 → 34칸 배열
@@ -271,7 +272,8 @@ function buildTrainRecs(){
 }
 let CHEM=new Array(34).fill(0);
 
-function enhAbility(idx){ return cur[5][idx] + (GROW[en]-GROW[COLLECT_EN]); }
+// chem.json의 원본 능력치는 적응도 5 기준이다. 선택한 적응도와의 차이만 조정한다.
+function enhAbility(idx){ return cur[5][idx] + (GROW[en]-GROW[COLLECT_EN]) + (adap-5); }
 function effAbility(idx){ return enhAbility(idx) + CHEM[idx] + (trainOn?(boost[idx]||0):0); }
 
 function calc(){
@@ -347,7 +349,7 @@ function render(){
     <div class="pName">
       <div class="pPhotos">${faceImg(cur[0],false,'action','미니페이스온')}</div>
       <div class="pInfo">
-        <div class="pn">${cur[1]} <small>${cur[2]} · <span class="fc-pos" style="--pos-color:${positionColor(pos)}">${pos}</span> ${c.ovr}</small>${wrHtml}</div>
+        <div class="pn">${cur[1]} <small>${cur[2]} · <span class="fc-pos" style="--pos-color:${positionColor(pos)}">${pos}</span> ${c.ovr} · 적응도 ${adap}</small>${wrHtml}</div>
         <div class="pMeta">${metaHtml}</div>
         ${traitHtml?`<div class="pTraits">${traitHtml}</div>`:''}
       </div>
@@ -358,13 +360,14 @@ function render(){
         <select id="selSoc" class="tc">${tcOptions(cur[6],socSel,true)}</select>
         <select id="selSocLv" class="lv" ${socSel&&socSel!=='single'?'':'disabled'}>${lvOptions(socSel,socLv)}</select></div></div>
       <div class="fld enhance-field"><span class="lb">강화단계</span><button type="button" class="enhance-trigger" id="enhanceToggle" aria-expanded="false" aria-controls="enhanceGrid">${en===0?'0':'+'+en}강 ▾</button><div class="enhance-grid" id="enhanceGrid" role="group" aria-label="강화단계 선택">${enOpts}</div></div>
+      <div class="fld"><span class="lb">적응도</span><div class="row"><select id="selAdap" class="sm" aria-label="적응도 선택">${Array.from({length:5},(_,i)=>`<option value="${i+1}" ${adap===i+1?'selected':''}>${i+1}</option>`).join('')}</select></div></div>
       <div class="fld"><span class="lb">강화 케미</span><div class="row"><select id="selWave" class="tc">${waveOptions()}</select></div></div>
       <div class="fld"><span class="lb">관계 팀컬러</span><div class="row">
         <select id="selRel" class="tc">${tcOptions(cur[7],relSel)}</select></div></div>
       <div class="fld wide"><span class="lb">집중훈련 추천 (오버롤 올리는 경우의 수 · 클릭 시 적용)</span><div class="recs" id="recs">${recsHtml}</div></div>
     </div>
     <div class="stats">
-      <div class="stat"><div class="k">오버롤</div><div class="v lime">${c.ovr}</div></div>
+      <div class="stat"><div class="k">오버롤 · 적응도 ${adap}</div><div class="v lime">${c.ovr}</div></div>
       <div class="stat"><div class="k">다음 등급까지</div><div class="v">${c.need}<small> 포인트</small></div></div>
       <div class="stat"><div class="k">사용 칸</div><div class="v gold">${c.slots}<small> /${maxSlots()}</small></div></div>
       <div class="toggle">
@@ -374,10 +377,11 @@ function render(){
       </div>
     </div>
     <div class="grid"><div>${order.slice(0,half).map(abRow).join('')}</div><div>${order.slice(half).map(abRow).join('')}</div></div>
-    <div class="legend">능력치 숫자 색상은 강화·케미·집중훈련이 반영된 최종 수치에 따라 바뀝니다.</div>
+    <div class="legend">원본 능력치는 적응도 5 기준입니다. 능력치 숫자 색상은 적응도·강화·케미·집중훈련이 반영된 최종 수치에 따라 바뀝니다.</div>
   </div>`;
 
   $('#selPos').onchange=e=>{pos=e.target.value;render();};
+  $('#selAdap').onchange=e=>{adap=+e.target.value;render();};
   $('#enhanceToggle').onclick=e=>{e.stopPropagation();const grid=$('#enhanceGrid'),open=grid.classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',String(open));};
   $('#enhanceGrid').onclick=e=>{const button=e.target.closest('button[data-en]');if(!button)return;en=+button.dataset.en; const ms=maxSlots(),ks=Object.keys(boost);
     if(ks.length>ms) ks.slice(ms).forEach(k=>delete boost[k]);
