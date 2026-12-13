@@ -54,11 +54,13 @@
     const sb=await getClient();
     if(sb&&profile){
       try{
-        const [f,c]=await Promise.all([sb.from('favorites').select('spid').eq('user_id',profile.id).is('removed_at',null),sb.from('custom_times').select('spid,hj,min').eq('user_id',profile.id)]);
-        if(!f.error){const fav={};(f.data||[]).forEach(x=>fav[x.spid]=true);const custom={};if(!c.error)(c.data||[]).forEach(x=>custom[x.spid]={hj:x.hj,min:Number(x.min)});return{fav,custom}}
+        const [f,c]=await Promise.all([sb.from('favorites').select('spid,notify_enabled').eq('user_id',profile.id).is('removed_at',null),sb.from('custom_times').select('spid,hj,min').eq('user_id',profile.id)]);
+        if(!f.error){const fav={};(f.data||[]).forEach(x=>{if(x.notify_enabled!==false)fav[x.spid]=true});const custom={};if(!c.error)(c.data||[]).forEach(x=>custom[x.spid]={hj:x.hj,min:Number(x.min)});return{fav,custom}}
       }catch(_){}
     }
-    return{fav:guestObject('fc_favs'),custom:guestObject('fc_custom_times')};
+    const fav=guestObject('fc_favs'),off=guestObject('fc_fav_notify_off');
+    for(const id of Object.keys(off))delete fav[id];
+    return{fav,custom:guestObject('fc_custom_times')};
   }
   function leads(){
     const raw=(STORE&&STORE.getItem('fc_alarm_lead'))||'5';
@@ -86,7 +88,7 @@
     if(checking||!players.size||quiet())return;checking=true;
     try{
       const {fav,custom}=await targets(), pending=[];
-      for(const raw of Object.keys(fav||{})){const id=Number(raw),p=players.get(id);if(!p)continue;const eff=p.hj?{hj:p.hj,min:p.min}:custom[id];if(!eff||!eff.hj)continue;const n=nextIn(eff.hj,Number(eff.min));if(n<0)continue;const prev=previous.has(id)?previous.get(id):null;
+      for(const raw of Object.keys(fav||{})){const id=Number(raw),p=players.get(id);if(!p)continue;const eff=custom[id]||(p.hj?{hj:p.hj,min:p.min}:null);if(!eff||!eff.hj)continue;const n=nextIn(eff.hj,Number(eff.min));if(n<0)continue;const prev=previous.has(id)?previous.get(id):null;
         for(const lead of leads()){const key=cycleKey(p,eff.hj,Number(eff.min),lead);if(alerted.has(key)||isAcked(key)){alerted.add(key);continue}const crossed=prev==null?n===lead:(prev>lead&&n<=lead);if(crossed){alerted.add(key);pending.push({name:p.name,season:p.season,refresh:label(eff.hj,eff.min),n,key})}}
         previous.set(id,n);
       }
@@ -109,6 +111,6 @@
   function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
   function dismiss(mark=true){if(mark)acknowledge([...currentAlarmIds,...queued.flatMap(x=>x.ids||[])]);document.getElementById('fcSharedAlarmOverlay')?.classList.remove('show');if(alarmLoop)clearInterval(alarmLoop);if(alarmStop)clearTimeout(alarmStop);alarmLoop=alarmStop=null;queued=[];currentAlarmIds=[]}
   function goFavorites(){try{if(PAGE==='squadmaker'&&typeof window.save==='function')window.save()}catch(_){}dismiss();location.href='/index.html?view=favorites'}
-  async function init(){injectUi();await Promise.all([loadPlayers(),getClient()]);check();setInterval(check,20000);window.addEventListener('storage',e=>{if(['fc_favs','fc_custom_times','fc_alarm_lead','fc_quiet'].includes(e.key))check();if(e.key===ACK_KEY&&currentAlarmIds.length&&currentAlarmIds.every(isAcked))dismiss(false)})}
+  async function init(){injectUi();await Promise.all([loadPlayers(),getClient()]);check();setInterval(check,20000);window.addEventListener('storage',e=>{if(['fc_favs','fc_fav_notify_off','fc_fav_notify_signal','fc_custom_times','fc_alarm_lead','fc_quiet'].includes(e.key))check();if(e.key===ACK_KEY&&currentAlarmIds.length&&currentAlarmIds.every(isAcked))dismiss(false)})}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();

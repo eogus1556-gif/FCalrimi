@@ -208,7 +208,7 @@ async function runPushCycle(env) {
   try { players = await loadPlayers(env); } catch (e) { stats.errors++; return stats; }
   try { subs = await sbQuery('push_subs', 'select=id,user_id,endpoint,p256dh,auth,lead_min,enabled,last_seen&enabled=eq.true&order=last_seen.desc', env); }
   catch (e) { stats.errors++; return stats; }
-  try { favRows = await sbQuery('favorites', 'select=user_id,spid', env); }
+  try { favRows = await sbQuery('favorites', 'select=user_id,spid&removed_at=is.null&notify_enabled=eq.true', env); }
   catch (e) { stats.errors++; return stats; }
 
   if (!subs.length) return stats;
