@@ -334,6 +334,10 @@
     display:inline-block; margin-top:8px; font-size:11px; color:#F5B84B;
     border:1px solid rgba(245,184,75,.35); padding:2px 8px; border-radius:100px;
   }
+  .report-link-row{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .p-card .report-link-row .report-chip{ margin-top:0; }
+  .report-go-mini{ display:inline-block; border:1px solid var(--lime); border-radius:100px; padding:2px 8px; color:var(--lime); background:none; font:700 11px var(--font-body); line-height:1.5; text-decoration:none; white-space:nowrap; }
+  .report-go-mini:hover{ background:var(--lime); color:#0B0F14; }
   /* 게시판 */
   .board-search{ margin: 0 auto 22px; max-width: 560px; }
   .board-row{
@@ -2098,6 +2102,7 @@
     <div class="rd-head" id="rdHead"></div>
     <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:24px;">
       <div class="rd-current" id="rdCurrent" style="margin:0;"></div>
+      <span id="rdTracker"></span>
       <button class="report-btn" id="rdFlagBtn" style="display:none;" onclick="openFlagFromDetail()">🚨 틀린 시간 신고하기</button>
     </div>
 
@@ -4595,8 +4600,8 @@
           : (reportTimeHtml(c.id)
              || `<div class="p-refresh none">갱신 시간 미확인</div>
              ${reportCountOf(c.id) === 0 ? `<button class="report-go" onclick="event.stopPropagation(); openReportModal(${c.id})">제보</button>` : ''}
-             ${trackerSearchLink(c)}`)}
-        ${reportChipHtml(c.id)}
+             ${reportCountOf(c.id) === 0 ? trackerSearchLink(c) : ''}`)}
+        ${reportChipHtml(c.id, c)}
       </div>
     `).join('');
     document.getElementById('resultsSeasonAlias').hidden = true;
@@ -4633,10 +4638,12 @@
   function goSearch(){ goSearchFrom('playerSearch'); }
 
   // ---------- 검색 결과 카드 화면: 관련 선수 전원의 카드를 갱신시간과 함께 표시 ----------
-  function trackerSearchLink(c){
+  function trackerSearchLink(c, compact = false){
     if(!c?.name || c.name === 'undefined')return '';
     const url = `/refresh-estimate.html?q=${encodeURIComponent(c.name)}&season=${encodeURIComponent(c.season || '')}`;
-    return `<a class="report-go" href="${url}" onclick="event.stopPropagation()">추적기에서 검색하러 가기</a>`;
+    return compact
+      ? `<a class="report-go-mini" href="${url}" title="${esc(c.name)} 추적기에서 검색" aria-label="${esc(c.name)} 추적기에서 검색" onclick="event.stopPropagation()">추적기</a>`
+      : `<a class="report-go" href="${url}" onclick="event.stopPropagation()">추적기에서 검색하러 가기</a>`;
   }
   function multiCardHtml(c, favs){
     return `
@@ -4647,8 +4654,8 @@
         ${c.pos || c.ovr ? `<div class="p-timer" style="margin:0 0 8px;">${esc(c.pos)}${c.pos && c.ovr ? ' · ' : ''}${c.ovr ? 'OVR ' + c.ovr : ''}</div>` : ''}
         ${c.refresh
           ? `<div class="p-refresh">${c.refresh}</div><div class="p-timer">${timerChip(c.hj, c.min)}</div>`
-          : (reportTimeHtml(c.id) || `<div class="p-refresh none">갱신 시간 미확인</div>${reportCountOf(c.id) === 0 ? `<button class="report-go" onclick="event.stopPropagation(); openReportModal(${c.id})">제보</button>` : ''}${trackerSearchLink(c)}`)}
-        ${reportChipHtml(c.id)}
+          : (reportTimeHtml(c.id) || `<div class="p-refresh none">갱신 시간 미확인</div>${reportCountOf(c.id) === 0 ? `<button class="report-go" onclick="event.stopPropagation(); openReportModal(${c.id})">제보</button>${trackerSearchLink(c)}` : ''}`)}
+        ${reportChipHtml(c.id, c)}
       </div>`;
   }
 
@@ -5566,10 +5573,10 @@
     return visibleCountOf(spid);
   }
   // 카드용 '유저 제보 N건' 클릭 칩 (클릭 시 선수 댓글/제보 상세로 이동)
-  function reportChipHtml(spid){
+  function reportChipHtml(spid, player){
     const n = reportCountOf(spid);
     if(!n) return '';
-    return `<div class="p-timer" style="margin-top:6px;"><span class="report-chip" style="cursor:pointer;" title="유저 제보 보기" onclick="event.stopPropagation(); openReportDetail(${spid})">💬 유저 제보 보러가기</span></div>`;
+    return `<div class="p-timer report-link-row"><span class="report-chip" style="cursor:pointer;" title="유저 제보 보기" onclick="event.stopPropagation(); openReportDetail(${spid})">💬 유저 제보 보러가기</span>${player && !player.refresh ? trackerSearchLink(player, true) : ''}</div>`;
   }
   // 미등록 선수의 '유저 제보 대표시간'을 주황색 시간 + '유저 제보' 딱지로 표시 (공식확인 선수는 제외)
   function reportTimeOf(spid){
@@ -7375,6 +7382,7 @@
        <h1 style="margin:0;">${esc(p.name)}</h1>`;
     document.getElementById('rdCurrent').textContent =
       `현재 등록된 갱신 시간: ${refreshLabel(p.hj, p.min) || '미확인'}`;
+    document.getElementById('rdTracker').innerHTML = p.hj ? '' : trackerSearchLink(p, true);
     // 공식 등록시간이 있을 때만 '틀린 시간 신고하기' 노출 (미등록이면 숨김 — 나중에 등록되면 자동 표시)
     const rdFlagBtn = document.getElementById('rdFlagBtn');
     if(rdFlagBtn) rdFlagBtn.style.display = p.hj ? '' : 'none';
