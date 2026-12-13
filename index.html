@@ -623,9 +623,11 @@
   .fav-row:hover{ border-color: var(--text-dim); }
   .fav-row .f-left{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; min-width:0; }
   .fav-row .f-name{ font-weight:600; }
-  .fav-notify{ display:inline-grid; place-items:center; width:34px; height:34px; padding:0; border:1px solid var(--lime); border-radius:9px; background:#17251f; color:var(--lime); cursor:pointer; flex:none; }
-  .fav-notify svg{ width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+  .fav-notify{ position:relative; display:inline-grid; place-items:center; width:34px; height:34px; padding:0; border:1px solid var(--lime); border-radius:9px; background:#17251f; color:var(--lime); cursor:pointer; flex:none; }
+  .fav-notify img{ display:block; width:30px; height:30px; object-fit:contain; }
   .fav-notify.is-off{ border-color:var(--text-dim); background:transparent; color:var(--text-dim); }
+  .fav-notify.is-off img{ filter:grayscale(1); opacity:.55; }
+  .fav-notify.is-off::after{ content:""; position:absolute; width:27px; height:2px; border-radius:2px; background:#b4bec8; box-shadow:0 0 2px #111923; transform:rotate(-45deg); pointer-events:none; }
   .fav-notify:disabled{ opacity:.5; cursor:wait; }
   .fav-row .f-right{ display:flex; align-items:center; gap:16px; flex-wrap:wrap; max-width:100%; }
   .fav-actions{ display:inline-flex; align-items:center; gap:8px; margin-left:auto; }
@@ -5171,7 +5173,7 @@
   }
 
   function favoriteBellIcon(muted){
-    return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/>${muted ? '<path d="M3 3 21 21"/>' : ''}</svg>`;
+    return '<img src="/assets/notification-bell-gold.png?v=20261213-1" alt="" aria-hidden="true">';
   }
 
   function favoriteNotifyButton(spid){
