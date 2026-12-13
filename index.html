@@ -622,12 +622,14 @@
   }
   .fav-row:hover{ border-color: var(--text-dim); }
   .fav-row .f-left{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; min-width:0; }
-  .fav-row .f-name-wrap{ display:inline-flex; align-items:center; gap:6px; max-width:100%; }
   .fav-row .f-name{ font-weight:600; }
-  .fav-notify{ display:inline-grid; place-items:center; width:30px; height:30px; padding:0; border:1px solid var(--lime); border-radius:50%; background:transparent; color:var(--lime); font-size:16px; cursor:pointer; flex:none; }
-  .fav-notify.is-off{ border-color:var(--text-dim); color:var(--text-dim); }
+  .fav-notify{ display:inline-grid; place-items:center; width:34px; height:34px; padding:0; border:1px solid var(--lime); border-radius:9px; background:#17251f; color:var(--lime); cursor:pointer; flex:none; }
+  .fav-notify svg{ width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+  .fav-notify.is-off{ border-color:var(--text-dim); background:transparent; color:var(--text-dim); }
   .fav-notify:disabled{ opacity:.5; cursor:wait; }
-  .fav-row .f-right{ display:flex; align-items:center; gap:16px; }
+  .fav-row .f-right{ display:flex; align-items:center; gap:16px; flex-wrap:wrap; max-width:100%; }
+  .fav-actions{ display:inline-flex; align-items:center; gap:8px; margin-left:auto; }
+  .fav-actions .fav-remove{ display:inline-flex; align-items:center; justify-content:center; height:34px; }
   .fav-row .f-timer{ font-family:var(--font-mono); font-size:13px; color:var(--lime); }
   .fav-row .f-refresh{ font-size:12px; color:var(--text-dim); }
   .fav-remove{
@@ -5161,11 +5163,21 @@
     if(!saved){ showToast('선수 알림 설정을 저장하지 못했어요. 다시 시도해 주세요.'); return; }
     try{ store()?.setItem('fc_fav_notify_signal', String(Date.now())); }catch(_){}
     btn.classList.toggle('is-off', !enabled);
-    btn.textContent = enabled ? '🔔' : '🔕';
+    btn.innerHTML = favoriteBellIcon(!enabled);
     btn.title = enabled ? '알림 켜짐 · 클릭하면 이 선수 알림 끄기' : '알림 꺼짐 · 클릭하면 이 선수 알림 켜기';
     btn.setAttribute('aria-label', btn.title);
     if(!enabled) delete prevLeft[spid];
     showToast(enabled ? '이 선수의 알림을 켰어요.' : '이 선수의 알림을 껐어요. PC·모바일 푸시도 함께 꺼집니다.');
+  }
+
+  function favoriteBellIcon(muted){
+    return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/>${muted ? '<path d="M3 3 21 21"/>' : ''}</svg>`;
+  }
+
+  function favoriteNotifyButton(spid){
+    const muted = favApi.isMuted(spid);
+    const label = muted ? '알림 꺼짐 · 클릭하면 이 선수 알림 켜기' : '알림 켜짐 · 클릭하면 이 선수 알림 끄기';
+    return `<button type="button" class="fav-notify${muted ? ' is-off' : ''}" data-spid="${spid}" title="${label}" aria-label="${label}" onclick="event.stopPropagation(); toggleFavoriteNotify(${spid})">${favoriteBellIcon(muted)}</button>`;
   }
 
   let spidIndex = null;   // spid -> 선수 (즐겨찾기 조회용, 최초 1회 생성)
@@ -5263,12 +5275,11 @@
         <div class="f-left">
           <div class="result-badge" style="cursor:pointer;" title="선수 게시판 열기" onclick="event.stopPropagation(); openReportDetail(${r.id})">-${faceImg(r.id)}</div>
           <span class="class-chip" style="cursor:pointer;" title="${esc(r.season)} 시즌 갱신시간 보기" onclick="event.stopPropagation(); showSearchCards('', ${esc(JSON.stringify(r.season))})">${seasonIcon(r.seasonId)}${esc(r.season)}</span>
-          <span class="f-name-wrap"><span class="f-name" style="cursor:pointer;" title="동일 선수 전체 시즌 카드 보기" onclick="event.stopPropagation(); showPlayer(${esc(JSON.stringify(r.name))}, '', ${r.id % 1000000})">${esc(r.name)}</span>
-          <button type="button" class="fav-notify${favApi.isMuted(r.id) ? ' is-off' : ''}" data-spid="${r.id}" title="${favApi.isMuted(r.id) ? '알림 꺼짐 · 클릭하면 이 선수 알림 켜기' : '알림 켜짐 · 클릭하면 이 선수 알림 끄기'}" aria-label="${favApi.isMuted(r.id) ? '알림 꺼짐 · 클릭하면 이 선수 알림 켜기' : '알림 켜짐 · 클릭하면 이 선수 알림 끄기'}" onclick="event.stopPropagation(); toggleFavoriteNotify(${r.id})">${favApi.isMuted(r.id) ? '🔕' : '🔔'}</button></span>
+          <span class="f-name" style="cursor:pointer;" title="동일 선수 전체 시즌 카드 보기" onclick="event.stopPropagation(); showPlayer(${esc(JSON.stringify(r.name))}, '', ${r.id % 1000000})">${esc(r.name)}</span>
         </div>
         <div class="f-right">
           ${rightHtml}
-          <button class="fav-remove" onclick="event.stopPropagation(); removeFav(${r.id})">해제</button>
+          <span class="fav-actions">${favoriteNotifyButton(r.id)}<button class="fav-remove" onclick="event.stopPropagation(); removeFav(${r.id})">해제</button></span>
         </div>
       </div>`;
     }).join('');
