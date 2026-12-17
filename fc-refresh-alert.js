@@ -6,7 +6,9 @@
   const PAGE=(document.currentScript&&document.currentScript.dataset.page)||'';
   const STORE=(()=>{try{return window.localStorage}catch(_){return null}})();
   const ACK_KEY='fc_refresh_alarm_ack_v1',ACK_TTL=6*60*60*1000;
+  const TARGETS_TTL=60000;
   let players=new Map(), client=null, profile=null, checking=false;
+  let targetsCache=null,targetsCacheAt=0,targetsCacheUser=null;
   let previous=new Map(), alerted=new Set(), alarmLoop=null, alarmStop=null, queued=[],currentAlarmIds=[];
 
   function injectUi(){
@@ -39,7 +41,7 @@
       if(!window.supabase)await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js');
       client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
       const result=await client.auth.getSession(); profile=result&&result.data&&result.data.session&&result.data.session.user||null;
-      client.auth.onAuthStateChange((_event,session)=>{profile=session&&session.user||null});
+      client.auth.onAuthStateChange((_event,session)=>{const next=session&&session.user||null;if((profile&&profile.id)!==(next&&next.id))clearTargetsCache();profile=next});
       return client;
     }catch(_){return null}
   }
@@ -50,13 +52,16 @@
     }catch(_){}
   }
   function guestObject(key){try{const all=JSON.parse((STORE&&STORE.getItem(key))||'{}');return all.guest||{}}catch(_){return{}}}
+  function clearTargetsCache(){targetsCache=null;targetsCacheAt=0;targetsCacheUser=null}
   async function targets(){
     const sb=await getClient();
     if(sb&&profile){
+      if(targetsCache&&targetsCacheUser===profile.id&&Date.now()-targetsCacheAt<TARGETS_TTL)return targetsCache;
       try{
         const [f,c]=await Promise.all([sb.from('favorites').select('spid,notify_enabled').eq('user_id',profile.id).is('removed_at',null),sb.from('custom_times').select('spid,hj,min').eq('user_id',profile.id)]);
-        if(!f.error){const fav={};(f.data||[]).forEach(x=>{if(x.notify_enabled!==false)fav[x.spid]=true});const custom={};if(!c.error)(c.data||[]).forEach(x=>custom[x.spid]={hj:x.hj,min:Number(x.min)});return{fav,custom}}
+        if(!f.error&&!c.error){const fav={};(f.data||[]).forEach(x=>{if(x.notify_enabled!==false)fav[x.spid]=true});const custom={};(c.data||[]).forEach(x=>custom[x.spid]={hj:x.hj,min:Number(x.min)});targetsCache={fav,custom};targetsCacheAt=Date.now();targetsCacheUser=profile.id;return targetsCache}
       }catch(_){}
+      if(targetsCache&&targetsCacheUser===profile.id)return targetsCache;
     }
     const fav=guestObject('fc_favs'),off=guestObject('fc_fav_notify_off');
     for(const id of Object.keys(off))delete fav[id];
@@ -115,6 +120,6 @@
   function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
   function dismiss(mark=true){if(mark)acknowledge([...currentAlarmIds,...queued.flatMap(x=>x.ids||[])]);document.getElementById('fcSharedAlarmOverlay')?.classList.remove('show');if(alarmLoop)clearInterval(alarmLoop);if(alarmStop)clearTimeout(alarmStop);alarmLoop=alarmStop=null;queued=[];currentAlarmIds=[]}
   function goFavorites(){try{if(PAGE==='squadmaker'&&typeof window.save==='function')window.save()}catch(_){}dismiss();location.href='/index.html?view=favorites'}
-  async function init(){injectUi();await getClient();check();setInterval(check,20000);window.addEventListener('storage',e=>{if(['fc_favs','fc_fav_notify_off','fc_fav_notify_signal','fc_custom_times','fc_alarm_lead','fc_quiet'].includes(e.key))check();if(e.key===ACK_KEY&&currentAlarmIds.length&&currentAlarmIds.every(isAcked))dismiss(false)})}
+  async function init(){injectUi();await getClient();check();setInterval(check,20000);window.addEventListener('storage',e=>{if(['fc_favs','fc_fav_notify_off','fc_fav_notify_signal','fc_fav_refresh_signal','fc_custom_times','fc_alarm_targets_signal'].includes(e.key)){clearTargetsCache();check()}else if(['fc_alarm_lead','fc_quiet'].includes(e.key))check();if(e.key===ACK_KEY&&currentAlarmIds.length&&currentAlarmIds.every(isAcked))dismiss(false)})}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();

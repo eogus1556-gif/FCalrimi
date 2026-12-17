@@ -4955,6 +4955,7 @@
 
   // 즐겨찾기: 로그인 시 서버(Supabase) 저장 → 기기 간 동기화.
   // 비로그인(guest)은 기존처럼 이 브라우저의 localStorage에 저장.
+  function signalAlarmTargetsChanged(){ try{ store()?.setItem('fc_alarm_targets_signal', String(Date.now())); }catch(_){} }
   const favApi = {
     _cache: null,
     _notifyOff: {},
@@ -4998,6 +4999,7 @@
         s.setItem('fc_fav_notify_off', JSON.stringify(all));
       }
       if(enabled) delete favApi._notifyOff[spid]; else favApi._notifyOff[spid] = true;
+      signalAlarmTargetsChanged();
       return true;
     },
     async add(spid){
@@ -5009,6 +5011,7 @@
           (favApi._cache = favApi._cache || {})[spid] = true;
           delete favApi._notifyOff[spid];
           await requestPushSelfSync();
+          signalAlarmTargetsChanged();
           return true;
         }catch(e){ return false; }
       }
@@ -5020,6 +5023,7 @@
       const mutedAll = JSON.parse(s.getItem('fc_fav_notify_off') || '{}');
       if(mutedAll.guest){ delete mutedAll.guest[spid]; s.setItem('fc_fav_notify_off', JSON.stringify(mutedAll)); }
       delete favApi._notifyOff[spid];
+      signalAlarmTargetsChanged();
       return true;
     },
     async remove(spid){
@@ -5030,6 +5034,7 @@
           if(favApi._cache) delete favApi._cache[spid];
           delete favApi._notifyOff[spid];
           requestPushSelfSync();
+          signalAlarmTargetsChanged();
           return true;
         }catch(e){ return false; }
       }
@@ -5041,6 +5046,7 @@
       const mutedAll = JSON.parse(s.getItem('fc_fav_notify_off') || '{}');
       if(mutedAll.guest){ delete mutedAll.guest[spid]; s.setItem('fc_fav_notify_off', JSON.stringify(mutedAll)); }
       delete favApi._notifyOff[spid];
+      signalAlarmTargetsChanged();
       return true;
     },
   };
@@ -5084,6 +5090,7 @@
           if(error) return false;
           (customTimeApi._cache = customTimeApi._cache || {})[spid] = { hj, min };
           await requestPushSelfSync();
+          signalAlarmTargetsChanged();
           return true;
         }catch(e){ return false; }
       }
@@ -5092,6 +5099,7 @@
       const all = JSON.parse(s.getItem('fc_custom_times') || '{}');
       (all['guest'] = all['guest'] || {})[spid] = { hj, min };
       s.setItem('fc_custom_times', JSON.stringify(all));
+      signalAlarmTargetsChanged();
       return true;
     },
     async remove(spid){
@@ -5101,6 +5109,7 @@
           if(error) return false;
           if(customTimeApi._cache) delete customTimeApi._cache[spid];
           await requestPushSelfSync();
+          signalAlarmTargetsChanged();
           return true;
         }catch(e){ return false; }
       }
@@ -5109,6 +5118,7 @@
       const all = JSON.parse(s.getItem('fc_custom_times') || '{}');
       if(all['guest']) delete all['guest'][spid];
       s.setItem('fc_custom_times', JSON.stringify(all));
+      signalAlarmTargetsChanged();
       return true;
     },
   };
