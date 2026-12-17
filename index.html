@@ -1710,7 +1710,6 @@
 
   <div class="stats">
     <div class="stat"><div class="num" id="statConfirmed">0</div><div class="label">갱신시간 등록선수</div></div>
-    <div class="stat"><div class="num" id="statAlerts">0</div><div class="label">오늘 발송된 알림</div></div>
     <div class="stat"><div class="num" id="statNew">0</div><div class="label">신규 등록된 선수</div></div>
   </div>
     <!-- 홈 첫 화면 하단 광고 (Google AdSense) -->
@@ -3223,6 +3222,7 @@
     customTimeApi._cache = null;
     _customTimes = {};
     try{ pushSubscribed = false; }catch(_){}
+    _pushHealAt = 0;
     applySession();
   }
 
@@ -3293,24 +3293,6 @@
   // 업데이트 안내 팝업 (홈 화면 진입 후 잠깐 뒤 표시)
   try{ setTimeout(function(){ try{ maybeShowNotice(); }catch(_){}}, 900); }catch(e){}
   try{ setTimeout(function(){ try{ maybeShowLaunchNotice(); }catch(_){}}, 1400); }catch(e){}
-
-  // '오늘 발송된 알림': 서버(alert_stats) 실집계 표시. 연결 실패 시 0건.
-  async function refreshAlertStat(){
-    const el = document.getElementById('statAlerts');
-    if(!el) return;
-    try{
-      const client = await loadSupabase();
-      if(!client){ el.textContent = '0건'; return; }
-      const day = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);   // 한국(KST) 날짜 — 자정 리셋
-      const ck = 'fc_alertstat_' + day;
-      const c = lsGet(ck, 300000);                       // 5분 캐시 — 방문마다 조회하던 걸 줄임
-      if(c != null){ animateNum(el, Number(c) || 0, '건'); return; }
-      const { data } = await client.from('alert_stats').select('count').eq('day', day).maybeSingle();
-      const v = (data && Number(data.count)) || 0;
-      lsSet(ck, v);
-      animateNum(el, v, '건');
-    }catch(e){ el.textContent = '0건'; }
-  }
 
   // ---------- 검색 ----------
   function formatTimer(min){
@@ -4056,7 +4038,6 @@
         if(!crossedDown) continue;
         alarmed[key] = true;
         pending.push({ name: p.name, season: p.season, refresh: refreshLabel(eff.hj, eff.min), n, key: sharedKey });
-        if(!quiet){ try{ loadSupabase().then(c => { if(c) c.rpc('bump_alerts', { n: 1 }).then(()=>{}, ()=>{}); }); }catch(e){} }
       }
       prevLeft[spid] = n;
     }
@@ -7997,6 +7978,15 @@
     });
     return error || null;
   }
+  let _pushHealAt = 0, _pushHealUser = '', _pushHealEndpoint = '';
+  function pushSettingsMatch(row, userId, leads, quiet){
+    if(!row || row.user_id !== userId || row.enabled !== true) return false;
+    if(Number(row.lead_min) !== Math.max(...leads)) return false;
+    if(!Array.isArray(row.leads) || row.leads.map(Number).sort((a,b)=>a-b).join(',') !== [...leads].sort((a,b)=>a-b).join(',')) return false;
+    const start = quiet ? quiet.start : null, end = quiet ? quiet.end : null;
+    return (row.quiet_start == null ? null : Number(row.quiet_start)) === start
+      && (row.quiet_end == null ? null : Number(row.quiet_end)) === end;
+  }
   function urlB64ToUint8Array(b64){
     const pad = '='.repeat((4 - b64.length % 4) % 4);
     const base64 = (b64 + pad).replace(/-/g, '+').replace(/_/g, '/');
@@ -8139,16 +8129,18 @@
       if(!optedIn) return;   // 한 번도 안 켠 기기는 건드리지 않음
       const reg = await navigator.serviceWorker.ready;
       let sub = await reg.pushManager.getSubscription();
+      if(sub && pushSubscribed && savedKey === VAPID_PUBLIC && _pushHealUser === sbProfile.id && _pushHealEndpoint === sub.endpoint && Date.now() - _pushHealAt < 180000) return;
       const client = (typeof sb !== 'undefined' && sb) ? sb : await loadSupabase();
       if(!client) return;
 
       // 예전 VAPID 키 또는 서버가 404/410으로 비활성화한 주소면 자동으로 새 구독으로 교체.
       let renew = !!(sub && savedKey !== VAPID_PUBLIC);
+      let serverRow = null, serverChecked = false;
       if(sub && !renew){
         try{
           const { data, error } = await client.from('push_subs')
-            .select('enabled').eq('endpoint', sub.endpoint).maybeSingle();
-          if(!error && data && data.enabled === false) renew = true;
+            .select('user_id,enabled,lead_min,leads,quiet_start,quiet_end').eq('endpoint', sub.endpoint).maybeSingle();
+          if(!error){ serverRow = data; serverChecked = true; if(data && data.enabled === false) renew = true; }
         }catch(_){}
       }
       if(sub && renew){
@@ -8164,17 +8156,24 @@
       const j = sub.toJSON();
       const platform = isIOS() ? 'ios' : (/android/i.test(navigator.userAgent) ? 'android' : 'desktop');
       const quiet = getQuiet();
+      const leads = getAlarmLeads();
+      if(!renew && serverChecked && pushSettingsMatch(serverRow, sbProfile.id, leads, quiet)){
+        _pushHealAt = Date.now(); _pushHealUser = sbProfile.id; _pushHealEndpoint = j.endpoint;
+        pushSubscribed = true;
+        return;
+      }
       const base = {
         user_id: sbProfile.id, nick: sbProfile.nick,
         endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth,
-        platform, enabled: true, lead_min: Math.max(...getAlarmLeads()),
+        platform, enabled: true, lead_min: Math.max(...leads),
         quiet_start: quiet ? quiet.start : null, quiet_end: quiet ? quiet.end : null,
         last_seen: new Date().toISOString()
       };
-      const error = await savePushSubscription(client, { ...base, leads: getAlarmLeads() });
+      const error = await savePushSubscription(client, { ...base, leads });
       if(error) return;
       requestPushSelfSync(false);
       try{ if(store()) store().setItem('fc_push_key', VAPID_PUBLIC); }catch(_){}
+      _pushHealAt = Date.now(); _pushHealUser = sbProfile.id; _pushHealEndpoint = j.endpoint;
       pushSubscribed = true;
     }catch(_){}
   }
@@ -8213,6 +8212,7 @@
       if(sub) await sub.unsubscribe();
       try{ if(store()) store().removeItem('fc_push_key'); }catch(_){}
       pushSubscribed = false;
+      _pushHealAt = 0;
       const client = (typeof sb !== 'undefined' && sb) ? sb : await loadSupabase();
       if(client && sub){
         await client.from('push_subs').update({ enabled: false }).eq('endpoint', sub.endpoint);
@@ -8297,7 +8297,6 @@
   // Supabase 세션 복원 + 게시판 데이터 로드 (비동기 — 실패해도 게스트 모드로 정상 동작)
   (async () => {
     try{
-      refreshAlertStat();   // '오늘 발송된 알림' 서버 집계 표시 (연결 실패 시 0건)
       const client = await loadSupabase();
       if(!client) return;
       const boardsReady = loadServerBoards();   // 게시판·제보·신고 데이터 (달성률·제보칩 표시에 사용)
