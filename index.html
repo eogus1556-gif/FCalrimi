@@ -472,7 +472,7 @@
   .report-btn:hover{ background:var(--red); color:#0B0F14; }
   .b-name-link{ cursor:pointer; }
   .b-name-link:hover{ color:var(--lime); text-decoration:underline; }
-  /* 신고 선수 상세 (댓글) */
+  /* 선수 갱신시간 제보 상세 */
   .rd-head{
     display:flex; align-items:center; gap:12px; margin-bottom:8px;
   }
@@ -1234,7 +1234,7 @@
   .free-pager .page-ellipsis{ color:var(--text-dim); padding:0 2px; }
   /* 모바일: 입력창 포커스 시 자동 확대 방지 (iOS는 폰트 16px 미만이면 확대됨) */
   @media (max-width:600px){
-    #playerSearch, #playerSearch2, #boardSearch, #reportSearch, #freeSearchInput, #commentInput, #pcInput,
+    #playerSearch, #playerSearch2, #boardSearch, #reportSearch, #freeSearchInput, #pcInput,
     .season-dropdown .sd-filter,
     input[type="text"], input[type="password"], input[type="number"], input[type="search"], textarea, select{ font-size:16px; }
   }
@@ -2097,7 +2097,7 @@
     <div id="reportResults"></div>
   </main>
 
-  <!-- 신고 선수 상세 (댓글) -->
+  <!-- 선수 제보 상세 -->
   <main id="viewReportDetail" class="subpage" style="display:none;">
     <button class="back-btn" onclick="history.back()">&larr; 뒤로가기</button>
     <div class="rd-head" id="rdHead"></div>
@@ -2112,18 +2112,6 @@
     </div>
 
     <div id="rdReports" style="margin-bottom:24px;"></div>
-    <div style="font-weight:700; margin-bottom:12px;">댓글</div>
-    <!-- 댓글은 '보기'를 눌렀을 때만 불러옵니다 (불필요한 서버 조회 절감) -->
-    <div id="commentToggle" style="margin-bottom:12px;">
-      <button class="search-btn" style="width:100%;" onclick="openComments()">💬 댓글 보기</button>
-    </div>
-    <div id="commentSection" style="display:none;">
-      <div class="comment-write">
-        <textarea id="commentInput" placeholder="댓글을 입력하세요" maxlength="300" rows="1" oninput="cAutoGrow(this)"></textarea>
-        <button class="search-btn" onclick="submitComment()">등록</button>
-      </div>
-      <div id="commentList"></div>
-    </div>
   </main>
 
   <!-- 즐겨찾기 -->
@@ -3279,9 +3267,8 @@
   document.addEventListener('keydown', (e) => {
     try{
       if(e.key === 'Escape'){ closeAuth(); closeFlagModal(); dismissAlarm(); closeAppQR(); closeCustomLead(); closeProfile(); closeUserReport(); closePushStatus();
-        replyToPost = null; replyToReport = null;
+        replyToPost = null;
         var pcInp = document.getElementById('pcInput'); if(pcInp) pcInp.placeholder = '댓글을 입력하세요';
-        var cInp = document.getElementById('commentInput'); if(cInp) cInp.placeholder = '댓글을 입력하세요';
       }
     }catch(err){}
   });
@@ -4262,13 +4249,13 @@
     return [...byPlayer.values()].sort((a, b) => b.ovr - a.ovr);
   }
 
-  // 검색 결과 한 줄. 이름·행 클릭 → 동일 선수 ID의 전체 카드, 사진 클릭 → 선수 게시판
+  // 검색 결과 한 줄. 이름·행 클릭 → 동일 선수 ID의 전체 카드, 사진 클릭 → 갱신시간 제보
   function positionColor(pos){const value=String(pos||'').toUpperCase();return value==='GK'?'#f2c84b':/^(ST|CF|LW|RW|LF|RF|LS|RS)$/.test(value)?'#f04e65':/^(CB|LB|RB|LWB|RWB|SW|LCB|RCB)$/.test(value)?'#5b9dff':/^(CAM|CM|CDM|LM|RM|LAM|RAM|LCM|RCM|LDM|RDM)$/.test(value)?'#53bf76':'transparent'}
   function resultRowHtml(p, season){
     return `
       <div class="result-row" onclick="showPlayer(${esc(JSON.stringify(p.name))}, '', ${p.playerId})">
         <div class="result-left">
-          <div class="result-badge" style="cursor:pointer;" title="선수 게시판(댓글) 열기" onclick="event.stopPropagation(); openReportDetail(${p.id})">${p.position || '-'}${faceImg(p.id)}</div>
+          <div class="result-badge" style="cursor:pointer;" title="선수 갱신시간 제보 보기" onclick="event.stopPropagation(); openReportDetail(${p.id})">${p.position || '-'}${faceImg(p.id)}</div>
           <div>
             <div class="result-name b-name-link" title="이 선수의 전체 시즌 카드 보기">${esc(p.name)}</div>
             <div class="result-meta"><span class="fc-pos" style="--pos-color:${positionColor(p.position)}">${esc(p.position||'-')}</span> · 카드 ${p.cards}장 · 갱신 시간 확인 ${p.confirmed}장</div>
@@ -4593,7 +4580,7 @@
     }
     document.getElementById('playerCards').innerHTML = cards.map(c => `
       <div class="p-card">
-        <span style="cursor:pointer;" title="선수 게시판(댓글) 열기" onclick="openReportDetail(${c.id})">${actionImg(c.id)}</span>
+        <span style="cursor:pointer;" title="선수 갱신시간 제보 보기" onclick="openReportDetail(${c.id})">${actionImg(c.id)}</span>
         <div class="p-season">${seasonRefLink(c)}<button class="fav-btn ${favs[c.id] ? 'on' : ''}" data-spid="${c.id}" title="즐겨찾기" onclick="toggleFav(${c.id})">${favs[c.id] ? '★' : '☆'}</button></div>
         ${c.pos || c.ovr ? `<div class="p-timer" style="margin:0 0 8px;">${esc(c.pos)}${c.pos && c.ovr ? ' · ' : ''}${c.ovr ? 'OVR ' + c.ovr : ''}</div>` : ''}
         ${c.refresh
@@ -4650,7 +4637,7 @@
   function multiCardHtml(c, favs){
     return `
       <div class="p-card">
-        <span style="cursor:pointer;" title="선수 게시판(댓글) 열기" onclick="openReportDetail(${c.id})">${actionImg(c.id)}</span>
+        <span style="cursor:pointer;" title="선수 갱신시간 제보 보기" onclick="openReportDetail(${c.id})">${actionImg(c.id)}</span>
         <div style="font-weight:700; margin-bottom:6px;"><span class="b-name-link" title="이 선수의 전체 시즌 카드 보기" onclick="showPlayer(${esc(JSON.stringify(c.name))}, '', ${c.id % 1000000})">${esc(c.name)}</span></div>
         <div class="p-season">${seasonRefLink(c)}<button class="fav-btn ${favs[c.id] ? 'on' : ''}" data-spid="${c.id}" title="즐겨찾기" onclick="toggleFav(${c.id})">${favs[c.id] ? '★' : '☆'}</button></div>
         ${c.pos || c.ovr ? `<div class="p-timer" style="margin:0 0 8px;">${esc(c.pos)}${c.pos && c.ovr ? ' · ' : ''}${c.ovr ? 'OVR ' + c.ovr : ''}</div>` : ''}
@@ -5298,7 +5285,7 @@
       return `
       <div class="fav-row" data-spid="${r.id}" data-hj="${r.hj}" data-min="${r.min}" onclick="showPlayer(${esc(JSON.stringify(r.name))}, '', ${r.id % 1000000})">
         <div class="f-left">
-          <div class="result-badge" style="cursor:pointer;" title="선수 게시판 열기" onclick="event.stopPropagation(); openReportDetail(${r.id})">-${faceImg(r.id)}</div>
+          <div class="result-badge" style="cursor:pointer;" title="선수 갱신시간 제보 보기" onclick="event.stopPropagation(); openReportDetail(${r.id})">-${faceImg(r.id)}</div>
           <span class="class-chip" style="cursor:pointer;" title="${esc(r.season)} 시즌 갱신시간 보기" onclick="event.stopPropagation(); showSearchCards('', ${esc(JSON.stringify(r.season))})">${seasonIcon(r.seasonId)}${esc(r.season)}</span>
           <span class="f-name" style="cursor:pointer;" title="동일 선수 전체 시즌 카드 보기" onclick="event.stopPropagation(); showPlayer(${esc(JSON.stringify(r.name))}, '', ${r.id % 1000000})">${esc(r.name)}</span>
         </div>
@@ -5480,7 +5467,6 @@
   let reportsCache = {};       // spid -> 대표 제보 { hj, min, nick, at, count(총 제보수), agree(일치 건수) }
   let reportsAll = {};         // spid -> 제보 원본 배열 (CSV 상세용)
   let flagsCache = {};         // spid -> { nick, at }
-  let commentsCache = {};      // spid -> [{ nick, body, at }]
   let _boardsLoaded = false;
 
   function mapPost(r){
@@ -5574,7 +5560,7 @@
     if(reportsAll[spid]) return visibleReportRows(spid).length;
     return visibleCountOf(spid);
   }
-  // 카드용 '유저 제보 N건' 클릭 칩 (클릭 시 선수 댓글/제보 상세로 이동)
+  // 카드용 '유저 제보 N건' 클릭 칩 (클릭 시 갱신시간 제보 상세로 이동)
   function reportChipHtml(spid, player){
     const n = reportCountOf(spid);
     if(!n) return '';
@@ -6874,52 +6860,6 @@
       showToast('댓글을 수정했어요.');
     }catch(e){ c.body = prevBody; c.editedAt = prevEdited; renderPostComments(postId); showToast('수정 중 오류가 발생했어요.'); }
   }
-  // ── 신고/선수 댓글 수정 ──
-  function startEditComment(cid){
-    const spid = reportDetailSpid;
-    const c = (commentsCache[spid] || []).find(x => x.id === cid);
-    const item = document.getElementById('rc_' + cid);
-    if(!c || !item) return;
-    const bodyEl = item.querySelector('.ci-body');
-    if(!bodyEl || item.querySelector('.ci-edit-box')) return;
-    const box = document.createElement('div');
-    box.className = 'ci-edit-box';
-    box.style.marginTop = '6px';
-    box.innerHTML = `<textarea class="ci-edit-input" maxlength="300" rows="1" style="width:100%;box-sizing:border-box;" oninput="cAutoGrow(this)">${esc(c.body)}</textarea>
-      <div style="margin-top:6px; display:flex; gap:6px;">
-        <button class="search-btn" style="padding:6px 14px;font-size:13px;" onclick="saveEditComment(${cid})">저장</button>
-        <button class="inline-reply-close" onclick="renderComments()">취소</button>
-      </div>`;
-    bodyEl.style.display = 'none';
-    bodyEl.insertAdjacentElement('afterend', box);
-    const ta = box.querySelector('textarea'); if(ta){ cAutoGrow(ta); ta.focus(); }
-  }
-  async function saveEditComment(cid){
-    const spid = reportDetailSpid;
-    const item = document.getElementById('rc_' + cid);
-    const ta = item && item.querySelector('.ci-edit-input');
-    if(!ta) return;
-    const text = ta.value.trim();
-    if(!text){ showToast('내용을 입력해주세요.'); return; }
-    const c = (commentsCache[spid] || []).find(x => x.id === cid);
-    if(!c) return;
-    const prevBody = c.body, prevEdited = c.editedAt;
-    const nowIso = new Date().toISOString();
-    // 낙관적 반영: 즉시 화면 갱신 (저장 실패 시 되돌림)
-    c.body = text; c.editedAt = nowIso;
-    renderComments();
-    const client = await loadSupabase();
-    if(!client){ c.body = prevBody; c.editedAt = prevEdited; renderComments(); showToast('서버에 연결할 수 없어요.'); return; }
-    try{
-      let { error } = await client.from('comments').update({ body: text, edited_at: nowIso }).eq('id', cid);
-      if(error && /edited_at/i.test(error.message || '')){
-        ({ error } = await client.from('comments').update({ body: text }).eq('id', cid));
-      }
-      if(error){ c.body = prevBody; c.editedAt = prevEdited; renderComments(); showToast('수정 실패: ' + error.message); return; }
-      showToast('댓글을 수정했어요.');
-    }catch(e){ c.body = prevBody; c.editedAt = prevEdited; renderComments(); showToast('수정 중 오류가 발생했어요.'); }
-  }
-
   async function loadCommentLikes(refType, ids){
     const client = await loadSupabase();
     if(!client || !ids.length) return;
@@ -7325,65 +7265,8 @@
     }catch(e){ errEl.textContent = '신고 중 오류가 발생했어요.'; }
   }
 
-  // ---------- 신고 선수 상세 (댓글) ----------
+  // ---------- 선수 갱신시간 제보 상세 ----------
   let reportDetailSpid = null;
-  let replyToReport = null;      // 답글 대상 { commentId, nick }
-  // 엣지 캐시(/api/comments) — 60초. 방문자 수에 비례하던 댓글 조회를 캐시주기당 1번으로 묶음.
-  async function apiComments(spid){
-    try{
-      const r = await fetchWithTimeout('/api/comments?spid=' + spid, 8000);
-      if(!r.ok) return null;
-      const j = await r.json();
-      return (j && Array.isArray(j.comments)) ? j : null;
-    }catch(_){ return null; }
-  }
-  async function loadComments(spid, force){
-    // 1) force가 아니면 엣지 캐시 엔드포인트 먼저 — Supabase 직통 조회 없이 처리
-    if(!force){
-      const j = await apiComments(spid);
-      if(j){
-        commentsCache[spid] = (j.comments || []).map(c => ({ id: c.id, author: c.author, nick: c.nick, body: c.body, image: c.image || null, parent_id: c.parent_id || null, at: c.created_at, editedAt: c.edited_at || null }));
-        const uid = currentUser();
-        (j.likes || []).forEach(x => {
-          const k = x.ref_type + ':' + x.comment_id;
-          cLikesCache[k] = (cLikesCache[k] || 0) + 1;
-          if(uid && x.user_id === uid) myCLikes.add(k);
-        });
-        return;
-      }
-    }
-    // 2) 폴백(또는 본인 변경 직후 force): Supabase 직통
-    const client = await loadSupabase();
-    if(!client){ commentsCache[spid] = commentsCache[spid] || []; return; }
-    try{
-      const { data, error } = await client.from('comments')
-        .select('id,author,nick,body,image,parent_id,created_at,edited_at').eq('spid', spid).order('created_at');
-      if(error) throw error;
-      commentsCache[spid] = (data || []).map(c => ({ id: c.id, author: c.author, nick: c.nick, body: c.body, image: c.image || null, parent_id: c.parent_id || null, at: c.created_at, editedAt: c.edited_at || null }));
-    }catch(e){
-      try{
-        const { data } = await client.from('comments')
-          .select('id,author,nick,body,created_at').eq('spid', spid).order('created_at');
-        commentsCache[spid] = (data || []).map(c => ({ id: c.id, author: c.author, nick: c.nick, body: c.body, image: null, parent_id: null, at: c.created_at }));
-      }catch(e2){ commentsCache[spid] = commentsCache[spid] || []; }
-    }
-    const ids = (commentsCache[spid] || []).map(c => c.id).filter(Boolean);
-    if(ids.length) await Promise.all([loadCommentLikes('comment', ids), loadCommentLikes('comment_dis', ids)]);
-  }
-  // '댓글 보기' 클릭 → 이때 처음으로 댓글을 불러온다
-  let commentsShown = false;
-  function openComments(force){
-    const spid = reportDetailSpid;
-    if(spid == null) return;
-    commentsShown = true;
-    const tog = document.getElementById('commentToggle');
-    const sec = document.getElementById('commentSection');
-    if(tog) tog.style.display = 'none';
-    if(sec) sec.style.display = '';
-    const el = document.getElementById('commentList');
-    if(el) el.innerHTML = `<div class="no-result">댓글을 불러오는 중…</div>`;
-    return loadComments(spid, force).then(() => { if(reportDetailSpid === spid) renderComments(); });
-  }
   function openReportDetail(spid){
     const p = bySpid(spid);
     if(!p) return;
@@ -7397,14 +7280,6 @@
     // 공식 등록시간이 있을 때만 '틀린 시간 신고하기' 노출 (미등록이면 숨김 — 나중에 등록되면 자동 표시)
     const rdFlagBtn = document.getElementById('rdFlagBtn');
     if(rdFlagBtn) rdFlagBtn.style.display = p.hj ? '' : 'none';
-    document.getElementById('commentInput').value = '';
-    // 댓글은 자동 로드하지 않고 '댓글 보기' 버튼 상태로 초기화 (조회 절감)
-    commentsShown = false;
-    const cTog = document.getElementById('commentToggle');
-    const cSec = document.getElementById('commentSection');
-    if(cTog) cTog.style.display = '';
-    if(cSec) cSec.style.display = 'none';
-    document.getElementById('commentList').innerHTML = '';
     const rdr = document.getElementById('rdReports');
     if(rdr) rdr.innerHTML = `<div style="color:var(--text-dim);font-size:14px;padding:8px 0;">유저 제보를 불러오는 중…</div>`;
     switchView('viewReportDetail');
@@ -7414,105 +7289,10 @@
       .then(() => { if(reportDetailSpid === spid) renderReportSubs(spid); });
   }
   function cAutoGrow(el){ if(!el) return; el.style.height='auto'; el.style.height=el.scrollHeight+'px'; }
-  async function submitComment(){
-    if(!currentUser()){ openAuth(); return; }
-    if(reportDetailSpid == null) return;
-    if(blockedBySuspension()) return;
-    const text = document.getElementById('commentInput').value.trim();
-    if(!text) return;
-    const spid = reportDetailSpid;
-    const parentId = replyToReport ? replyToReport.commentId : null;
-    const client = await loadSupabase();
-    if(!client || !sbProfile){ showToast('서버에 연결할 수 없어 댓글을 저장하지 못했어요.'); return; }
-    try{
-      const row = { spid, nick: currentNick() || '익명', author: sbProfile.id, body: text };
-      if(parentId) row.parent_id = parentId;
-      const { data, error } = await client.from('comments').insert(row).select('id').single();
-      if(error){
-        if(/row-level security|violates/i.test(error.message)) showToast('정지 상태이거나 권한이 없어 댓글을 달 수 없어요.');
-        else showToast('댓글 등록 실패: ' + error.message);
-        return;
-      }
-      (commentsCache[spid] = commentsCache[spid] || []).push({
-        id: data && data.id, author: sbProfile.id,
-        nick: currentNick() || '익명', body: text, parent_id: parentId, at: new Date().toISOString(),
-      });
-      const _ci = document.getElementById('commentInput');
-      _ci.value = ''; _ci.placeholder = '댓글을 입력하세요'; cAutoGrow(_ci);
-      replyToReport = null;
-      renderComments();
-    }catch(e){ showToast('댓글 등록 중 오류가 발생했어요.'); }
-  }
-  // 댓글 삭제: 작성자 본인 또는 관리자 (서버 정책으로도 검증)
-  async function deleteComment(cid){
-    if(!currentUser()) return;
-    const client = await loadSupabase();
-    if(!client){ showToast('서버에 연결할 수 없어요.'); return; }
-    try{
-      const { error } = await client.from('comments').delete().eq('id', cid);
-      if(error){ showToast('삭제 실패: ' + error.message); return; }
-      const arr = commentsCache[reportDetailSpid] || [];
-      commentsCache[reportDetailSpid] = arr.filter(c => c.id !== cid);
-      renderComments();
-      showToast('댓글이 삭제됐어요.');
-    }catch(e){ showToast('삭제 중 오류가 발생했어요.'); }
-  }
-
-  // 선수 댓글 화면에서 '틀린 시간 신고' 팝업 열기 (인지 + 선택 갱신시간 제보는 신고 모달에서 처리)
+  // 선수 제보 화면에서 '틀린 시간 신고' 팝업 열기
   function openFlagFromDetail(){
     if(reportDetailSpid == null) return;
     openFlagModal(reportDetailSpid);
-  }
-
-  function startReportReply(commentId, nick){
-    replyToReport = { commentId, nick };
-    const inp = document.getElementById('commentInput');
-    if(inp){ inp.placeholder = `@${nick}에게 답글…`; inp.focus(); }
-  }
-
-  function renderComments(){
-    const el = document.getElementById('commentList');
-    const list = commentsCache[reportDetailSpid] || [];
-    if(list.length === 0){
-      el.innerHTML = `<div class="no-result">아직 댓글이 없어요. 첫 댓글을 남겨보세요.</div>`;
-      return;
-    }
-    const uid = currentUser();
-    const top = list.filter(c => !c.parent_id);
-    const childrenMap = {};
-    list.forEach(c => { if(c.parent_id){ (childrenMap[c.parent_id] = childrenMap[c.parent_id] || []).push(c); }});
-    function renderOne(c){
-      const kids = childrenMap[c.id] || [];
-      const canDel = uid && c.id != null && (c.author === uid || isAdmin());
-      const canRep = !!uid;
-      const parentNick = c.parent_id ? (list.find(x => x.id === c.parent_id) || {}).nick : null;
-      const lk = cLikesCache['comment:'+c.id] || 0;
-      const isLked = uid && myCLikes.has('comment:'+c.id);
-      const dlk = cLikesCache['comment_dis:'+c.id] || 0;
-      const isDisliked = uid && myCLikes.has('comment_dis:'+c.id);
-      return `
-      <div class="comment-item" id="rc_${c.id}">
-        <div class="ci-meta">
-          <span class="ci-nick">${esc(c.nick)}</span>
-          <span>${new Date(c.at).toLocaleString('ko-KR')}${fmtEdited(c.editedAt)}</span>
-          <span class="ci-votes">
-          ${uid ? `<button class="like-comment ${isLked ? 'liked' : ''}" onclick="exclusiveCVote('comment','comment_dis',${c.id}).then(()=>renderComments())">👍 ${lk || ''}</button>` : ''}
-          ${uid ? `<button class="like-comment ${isDisliked ? 'disliked' : ''}" onclick="exclusiveCVote('comment_dis','comment',${c.id}).then(()=>renderComments())">👎 ${dlk || ''}</button>` : ''}
-          </span>
-        </div>
-        ${parentNick ? `<div class="reply-to-tag">@${esc(parentNick)}</div>` : ''}
-        ${commentBodyHTML(c)}
-        ${(canRep || canDel) ? `<div class="ci-foot">
-          ${canRep ? `<button class="reply-btn" onclick="startReportReply(${c.id},'${safeQ(c.nick)}')">답글</button>` : ''}
-          ${(uid && c.author === uid) ? `<button class="reply-btn" onclick="startEditComment(${c.id})">수정</button>` : ''}
-          ${canDel ? `<button class="fav-remove" onclick="deleteComment(${c.id})">삭제</button>` : ''}
-          ${canRep && !canDel ? `<button class="fav-remove" style="color:var(--red);" onclick="openUserReport('${esc(c.author)}','comment:${c.id}','${safeQ(c.nick)}')">🚨 신고</button>` : ''}
-        </div>` : ''}
-      </div>
-      ${kids.length > 0 ? `<div class="comment-reply">${kids.map(k => renderOne(k)).join('')}</div>` : ''}`;
-    }
-    el.innerHTML = top.slice().reverse().map(c => renderOne(c)).join('');
-    el.querySelectorAll('.ci-body').forEach(linkifyIn);   // 댓글·답글 URL을 클릭 링크(새 탭)로
   }
 
   // ---------- 선수 상세: 유저 제보 목록(전체공개) + 개별 제보 신고 ----------
@@ -7896,7 +7676,7 @@
       <div class="board-row" id="brow_${p.id}">
         <div class="b-left">
           <span class="class-chip">${seasonIcon(Math.floor(p.id / 1000000))}${esc(p.season)}</span>
-          <span class="b-name b-name-link" title="선수 상세(제보·댓글) 열기" onclick="openReportDetail(${p.id})">${esc(p.name)}</span>
+          <span class="b-name b-name-link" title="선수 갱신시간 제보 보기" onclick="openReportDetail(${p.id})">${esc(p.name)}</span>
           ${repHtml}
         </div>
         <div class="report-form">
@@ -7997,7 +7777,6 @@
   on('reportSearch', 'keydown', (e) => { if(e.key === 'Enter') runReportSearch(); });
   on('freeSearchInput', 'keydown', (e) => { if(e.key === 'Enter') doFreeSearch(); });
   on('freeBody', 'paste', onBodyPaste);
-  on('commentInput', 'keydown', (e) => { if(e.key === 'Enter' && !e.shiftKey && !isMobileDevice()){ e.preventDefault(); submitComment(); } });
   // 로그인/회원가입: 아이디·비밀번호·닉네임 입력 중 엔터로 제출
   on('authId', 'keydown', (e) => { if(e.key === 'Enter'){ e.preventDefault(); submitAuth(); } });
   on('authPw', 'keydown', (e) => { if(e.key === 'Enter'){ e.preventDefault(); submitAuth(); } });
