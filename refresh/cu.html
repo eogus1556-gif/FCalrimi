@@ -473,7 +473,7 @@ h1{font-size:26px;font-weight:800;margin:6px 0 8px;}
   function lab(hj,mn){return (hj==='홀'?'홀수시':'짝수시')+' '+mn+'분';}
 
   // ---- 유저 제보 데이터 표시 ----
-  fetch('/api/reports').then(function(r){return r.ok?r.json():null;}).then(function(j){
+  fetch('/reports-snapshot.json').then(function(r){return r.ok?r.json():null;}).then(function(j){
     if(!j||!j.summary) return;
     var map={}; j.summary.forEach(function(s){ map[String(s.spid)]=s; });
     document.querySelectorAll('.c-report').forEach(function(el){

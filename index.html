@@ -5678,12 +5678,21 @@
     });
   }
 
-  // /api/reports 엣지 캐시 — 같은 주기 안에서는 한 번만 왕복 (요약·신고 동시 호출 중복 제거)
+  // 하루 한 번 갱신되는 공개 제보 스냅샷. 실패 시 기존 API로 복구한다.
   let _apiReportsP = null;
   function apiReports(){
     if(!_apiReportsP){
-      _apiReportsP = fetchWithTimeout('/api/reports', 8000)
-        .then(r => r.ok ? r.json() : null).catch(() => null);
+      _apiReportsP = (async () => {
+        try{
+          const response = await fetchWithTimeout('/reports-snapshot.json', 8000);
+          const snapshot = response.ok ? await response.json() : null;
+          if(snapshot && Array.isArray(snapshot.summary) && Array.isArray(snapshot.flags)) return snapshot;
+        }catch(_){}
+        try{
+          const response = await fetchWithTimeout('/api/reports', 8000);
+          return response.ok ? await response.json() : null;
+        }catch(_){ return null; }
+      })();
       setTimeout(() => { _apiReportsP = null; }, BOARD_TTL);
     }
     return _apiReportsP;
@@ -5696,7 +5705,7 @@
       const cached = lsGet('fc_report_summary', BOARD_TTL);
       if(cached){ buildReportCachesFromSummary(cached); _summaryLoaded = true; return true; }
     }
-    // 엣지 캐시(/api/reports) — Supabase egress 절감 (방문자 수만큼 → 캐시주기당 1번)
+    // 정적 제보 스냅샷 — 방문자 수만큼 Function을 실행하지 않는다.
     if(!force){
       try{
         {
@@ -5903,7 +5912,7 @@
   // 신고게시판용: report_flags 전체 (선수당 1행이라 작음)
   async function loadReportFlagsAll(force){
     if(_flagsLoaded && !force) return true;
-    if(!force){                                   // 엣지 캐시(/api/reports) — 신고 목록도 같은 엔드포인트
+    if(!force){                                   // 공개 스냅샷에 포함된 신고 목록
       try{
         {
           const j = await apiReports();

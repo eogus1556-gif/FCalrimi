@@ -85,9 +85,13 @@
     if(!STORE||!ids||!ids.length)return;const raw=readAck(),now=Date.now();ids.forEach(id=>{if(id)raw[id]=now});try{STORE.setItem(ACK_KEY,JSON.stringify(raw))}catch(_){}
   }
   async function check(){
-    if(checking||!players.size||quiet())return;checking=true;
+    if(checking||quiet())return;checking=true;
     try{
       const {fav,custom}=await targets(), pending=[];
+      // 알림 대상이 없는 방문자는 큰 선수 파일과 Pages Function을 요청하지 않는다.
+      if(!Object.keys(fav||{}).length)return;
+      if(!players.size)await loadPlayers();
+      if(!players.size)return;
       for(const raw of Object.keys(fav||{})){const id=Number(raw),p=players.get(id);if(!p)continue;const eff=custom[id]||(p.hj?{hj:p.hj,min:p.min}:null);if(!eff||!eff.hj)continue;const n=nextIn(eff.hj,Number(eff.min));if(n<0)continue;const prev=previous.has(id)?previous.get(id):null;
         for(const lead of leads()){const key=cycleKey(p,eff.hj,Number(eff.min),lead);if(alerted.has(key)||isAcked(key)){alerted.add(key);continue}const crossed=prev==null?n===lead:(prev>lead&&n<=lead);if(crossed){alerted.add(key);pending.push({name:p.name,season:p.season,refresh:label(eff.hj,eff.min),n,key})}}
         previous.set(id,n);
@@ -111,6 +115,6 @@
   function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
   function dismiss(mark=true){if(mark)acknowledge([...currentAlarmIds,...queued.flatMap(x=>x.ids||[])]);document.getElementById('fcSharedAlarmOverlay')?.classList.remove('show');if(alarmLoop)clearInterval(alarmLoop);if(alarmStop)clearTimeout(alarmStop);alarmLoop=alarmStop=null;queued=[];currentAlarmIds=[]}
   function goFavorites(){try{if(PAGE==='squadmaker'&&typeof window.save==='function')window.save()}catch(_){}dismiss();location.href='/index.html?view=favorites'}
-  async function init(){injectUi();await Promise.all([loadPlayers(),getClient()]);check();setInterval(check,20000);window.addEventListener('storage',e=>{if(['fc_favs','fc_fav_notify_off','fc_fav_notify_signal','fc_custom_times','fc_alarm_lead','fc_quiet'].includes(e.key))check();if(e.key===ACK_KEY&&currentAlarmIds.length&&currentAlarmIds.every(isAcked))dismiss(false)})}
+  async function init(){injectUi();await getClient();check();setInterval(check,20000);window.addEventListener('storage',e=>{if(['fc_favs','fc_fav_notify_off','fc_fav_notify_signal','fc_custom_times','fc_alarm_lead','fc_quiet'].includes(e.key))check();if(e.key===ACK_KEY&&currentAlarmIds.length&&currentAlarmIds.every(isAcked))dismiss(false)})}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
