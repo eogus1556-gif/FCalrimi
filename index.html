@@ -4089,8 +4089,9 @@
         }else{
           body = items.map(a => a.name).join(', ') + ` 갱신 ${nMin}분 전`;
         }
-        // 푸시 구독 중이면 OS 알림은 서버 푸시 하나로 통일 → 앱 자체 OS 알림은 생략(화면 팝업만)
-        if(canNotify && !pushSubscribed) fireNotification(title, body);
+        // PC의 Windows 알림은 푸시 구독을 켠 경우에만 서버에서 보낸다.
+        // 모바일은 푸시 구독이 없어도 페이지가 열린 동안 기존 OS 알림을 유지한다.
+        if(canNotify && !pushSubscribed && (isIOS() || /android/i.test(navigator.userAgent))) fireNotification(title, body);
         showAlarmModal(body, items.map(item => item.key));
       }
     }
