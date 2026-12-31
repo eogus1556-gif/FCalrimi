@@ -1672,7 +1672,6 @@
 
   <div class="stats">
     <div class="stat"><div class="num" id="statConfirmed">0</div><div class="label">갱신시간 등록선수</div></div>
-    <div class="stat"><div class="num" id="statAlerts">0</div><div class="label">오늘 발송된 알림</div></div>
     <div class="stat"><div class="num" id="statNew">0</div><div class="label">신규 등록된 선수</div></div>
   </div>
     <!-- 홈 첫 화면 하단 광고 (Google AdSense) -->
@@ -3266,24 +3265,6 @@
   // 업데이트 안내 팝업 (홈 화면 진입 후 잠깐 뒤 표시)
   try{ setTimeout(function(){ try{ maybeShowNotice(); }catch(_){}}, 900); }catch(e){}
   try{ setTimeout(function(){ try{ maybeShowLaunchNotice(); }catch(_){}}, 1400); }catch(e){}
-
-  // '오늘 발송된 알림': 서버(alert_stats) 실집계 표시. 연결 실패 시 0건.
-  async function refreshAlertStat(){
-    const el = document.getElementById('statAlerts');
-    if(!el) return;
-    try{
-      const client = await loadSupabase();
-      if(!client){ el.textContent = '0건'; return; }
-      const day = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);   // 한국(KST) 날짜 — 자정 리셋
-      const ck = 'fc_alertstat_' + day;
-      const c = lsGet(ck, 300000);                       // 5분 캐시 — 방문마다 조회하던 걸 줄임
-      if(c != null){ animateNum(el, Number(c) || 0, '건'); return; }
-      const { data } = await client.from('alert_stats').select('count').eq('day', day).maybeSingle();
-      const v = (data && Number(data.count)) || 0;
-      lsSet(ck, v);
-      animateNum(el, v, '건');
-    }catch(e){ el.textContent = '0건'; }
-  }
 
   // ---------- 검색 ----------
   function formatTimer(min){
@@ -8245,7 +8226,6 @@
   // Supabase 세션 복원 + 게시판 데이터 로드 (비동기 — 실패해도 게스트 모드로 정상 동작)
   (async () => {
     try{
-      refreshAlertStat();   // '오늘 발송된 알림' 서버 집계 표시 (연결 실패 시 0건)
       const client = await loadSupabase();
       if(!client) return;
       const boardsReady = loadServerBoards();   // 게시판·제보·신고 데이터 (달성률·제보칩 표시에 사용)
