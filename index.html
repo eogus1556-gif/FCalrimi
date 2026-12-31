@@ -127,21 +127,6 @@
   .modal-overlay.adClearModal .modal{ width:min(390px,100%); max-width:none; margin:0; pointer-events:auto; box-shadow:0 18px 55px rgba(0,0,0,.58); }
   #jerseyNoticeOverlay .modal{ padding:20px 22px; }
   #jerseyNoticeOverlay .jersey-notice-shot{ display:block; width:100%; max-height:180px; margin:0 auto 12px; object-fit:contain; border-radius:10px; }
-  /* 갱신 알림은 광고를 어둡게 하지 않고, 투명한 영역으로 뒤쪽 클릭만 막는다. */
-  #alarmOverlay{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;align-items:flex-start;padding-top:max(76px,calc(env(safe-area-inset-top,0px) + 68px));}
-  @media (min-width:721px){
-    #alarmOverlay{
-      padding-top:84px;
-    }
-    #alarmOverlay .modal{
-      width:min(390px,100%);
-      max-width:none;
-      margin:0;
-      padding:24px 22px 20px;
-      pointer-events:auto;
-      box-shadow:0 18px 55px rgba(0,0,0,.58);
-    }
-  }
   .modal{
     background: var(--surface);
     border: 1px solid var(--line);
@@ -472,7 +457,7 @@
   .report-btn:hover{ background:var(--red); color:#0B0F14; }
   .b-name-link{ cursor:pointer; }
   .b-name-link:hover{ color:var(--lime); text-decoration:underline; }
-  /* 선수 갱신시간 제보 상세 */
+  /* 신고 선수 상세 (댓글) */
   .rd-head{
     display:flex; align-items:center; gap:12px; margin-bottom:8px;
   }
@@ -1234,7 +1219,7 @@
   .free-pager .page-ellipsis{ color:var(--text-dim); padding:0 2px; }
   /* 모바일: 입력창 포커스 시 자동 확대 방지 (iOS는 폰트 16px 미만이면 확대됨) */
   @media (max-width:600px){
-    #playerSearch, #playerSearch2, #boardSearch, #reportSearch, #freeSearchInput, #pcInput,
+    #playerSearch, #playerSearch2, #boardSearch, #reportSearch, #freeSearchInput, #commentInput, #pcInput,
     .season-dropdown .sd-filter,
     input[type="text"], input[type="password"], input[type="number"], input[type="search"], textarea, select{ font-size:16px; }
   }
@@ -1646,29 +1631,6 @@
     </div>
   </div>
 
-  <!-- 갱신 알림 팝업 (확인 전까지 소리 반복) -->
-  <div class="modal-overlay" id="alarmOverlay">
-    <div class="modal" style="text-align:center; border-color:var(--lime);">
-      <h2 style="color:var(--lime);">🔔 갱신 알림</h2>
-      <p class="modal-sub" id="alarmMsg" style="font-size:15px; color:var(--text); margin-bottom:20px;"></p>
-      <div id="alarmMore" style="font-size:13px; color:var(--text-dim); margin-bottom:20px; display:none;"></div>
-      <div style="font-size:13px; color:var(--text-dim); margin-bottom:16px;">
-        알림음 최대 시간
-        <select id="soundMaxSel" class="free-select" style="margin-left:6px; padding:6px 8px; font-size:13px;" onchange="onSoundMaxChange(this)">
-          <option value="10">10초</option>
-          <option value="30">30초</option>
-          <option value="60">1분</option>
-          <option value="120">2분</option>
-          <option value="300">5분</option>
-          <option value="custom">사용자 설정…</option>
-        </select>
-        <input type="number" id="soundMaxCustom" min="5" max="600" placeholder="초(5~600)" onchange="onSoundMaxCustomChange(this)" class="free-select" style="display:none; width:110px; margin-left:6px; padding:6px 8px; font-size:13px;">
-      </div>
-      <button class="auth-submit" onclick="dismissAlarm()">확인</button>
-      <button class="auth-submit" id="alarmFavBtn" onclick="alarmGoFavorites()" style="margin-top:8px; background:transparent; color:var(--lime); border:1px solid var(--lime);">즐겨찾기로 이동</button>
-    </div>
-  </div>
-
   <!-- 모바일앱 QR 팝업 -->
   <div class="modal-overlay" id="qrOverlay" onclick="if(event.target===this) closeAppQR()">
     <div class="modal" style="text-align:center;">
@@ -1710,6 +1672,7 @@
 
   <div class="stats">
     <div class="stat"><div class="num" id="statConfirmed">0</div><div class="label">갱신시간 등록선수</div></div>
+    <div class="stat"><div class="num" id="statAlerts">0</div><div class="label">오늘 발송된 알림</div></div>
     <div class="stat"><div class="num" id="statNew">0</div><div class="label">신규 등록된 선수</div></div>
   </div>
     <!-- 홈 첫 화면 하단 광고 (Google AdSense) -->
@@ -2096,7 +2059,7 @@
     <div id="reportResults"></div>
   </main>
 
-  <!-- 선수 제보 상세 -->
+  <!-- 신고 선수 상세 (댓글) -->
   <main id="viewReportDetail" class="subpage" style="display:none;">
     <button class="back-btn" onclick="history.back()">&larr; 뒤로가기</button>
     <div class="rd-head" id="rdHead"></div>
@@ -2111,6 +2074,18 @@
     </div>
 
     <div id="rdReports" style="margin-bottom:24px;"></div>
+    <div style="font-weight:700; margin-bottom:12px;">댓글</div>
+    <!-- 댓글은 '보기'를 눌렀을 때만 불러옵니다 (불필요한 서버 조회 절감) -->
+    <div id="commentToggle" style="margin-bottom:12px;">
+      <button class="search-btn" style="width:100%;" onclick="openComments()">💬 댓글 보기</button>
+    </div>
+    <div id="commentSection" style="display:none;">
+      <div class="comment-write">
+        <textarea id="commentInput" placeholder="댓글을 입력하세요" maxlength="300" rows="1" oninput="cAutoGrow(this)"></textarea>
+        <button class="search-btn" onclick="submitComment()">등록</button>
+      </div>
+      <div id="commentList"></div>
+    </div>
   </main>
 
   <!-- 즐겨찾기 -->
@@ -2816,10 +2791,8 @@
           if(saved) setEstimatedTimeMeta(spid, estimated);
         }catch(_){}
       }
-      try{ ensureNotifyPermission(); }catch(_){}
-      try{ checkAlarms(); }catch(_){}
       try{ if(typeof showFavorites === 'function') showFavorites(); }catch(_){}
-      try{ if(typeof showToast === 'function') showToast(estimated ? '즐겨찾기와 유추시간 알림을 설정했어요.' : '즐겨찾기에 추가했어요.'); }catch(_){}
+      try{ if(typeof showToast === 'function') showToast(estimated ? '즐겨찾기와 유추시간을 설정했어요.' : '즐겨찾기에 추가했어요.'); }catch(_){}
       try{ history.replaceState(history.state, '', location.pathname); }catch(_){}
     })();
   }
@@ -3169,7 +3142,7 @@
       customTimeApi._cache = null;
       applySession();
       closeAuth();
-      checkAlarms();
+      updateLastSeen();
       // 관리자라면 제보 누적 현황 알림
       loadServerBoards().then(() => notifyAdminHotReports());
     }catch(e){
@@ -3222,7 +3195,6 @@
     customTimeApi._cache = null;
     _customTimes = {};
     try{ pushSubscribed = false; }catch(_){}
-    _pushHealAt = 0;
     applySession();
   }
 
@@ -3266,9 +3238,10 @@
 
   document.addEventListener('keydown', (e) => {
     try{
-      if(e.key === 'Escape'){ closeAuth(); closeFlagModal(); dismissAlarm(); closeAppQR(); closeCustomLead(); closeProfile(); closeUserReport(); closePushStatus();
-        replyToPost = null;
+      if(e.key === 'Escape'){ closeAuth(); closeFlagModal(); closeAppQR(); closeCustomLead(); closeProfile(); closeUserReport(); closePushStatus();
+        replyToPost = null; replyToReport = null;
         var pcInp = document.getElementById('pcInput'); if(pcInp) pcInp.placeholder = '댓글을 입력하세요';
+        var cInp = document.getElementById('commentInput'); if(cInp) cInp.placeholder = '댓글을 입력하세요';
       }
     }catch(err){}
   });
@@ -3293,6 +3266,24 @@
   // 업데이트 안내 팝업 (홈 화면 진입 후 잠깐 뒤 표시)
   try{ setTimeout(function(){ try{ maybeShowNotice(); }catch(_){}}, 900); }catch(e){}
   try{ setTimeout(function(){ try{ maybeShowLaunchNotice(); }catch(_){}}, 1400); }catch(e){}
+
+  // '오늘 발송된 알림': 서버(alert_stats) 실집계 표시. 연결 실패 시 0건.
+  async function refreshAlertStat(){
+    const el = document.getElementById('statAlerts');
+    if(!el) return;
+    try{
+      const client = await loadSupabase();
+      if(!client){ el.textContent = '0건'; return; }
+      const day = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);   // 한국(KST) 날짜 — 자정 리셋
+      const ck = 'fc_alertstat_' + day;
+      const c = lsGet(ck, 300000);                       // 5분 캐시 — 방문마다 조회하던 걸 줄임
+      if(c != null){ animateNum(el, Number(c) || 0, '건'); return; }
+      const { data } = await client.from('alert_stats').select('count').eq('day', day).maybeSingle();
+      const v = (data && Number(data.count)) || 0;
+      lsSet(ck, v);
+      animateNum(el, v, '건');
+    }catch(e){ el.textContent = '0건'; }
+  }
 
   // ---------- 검색 ----------
   function formatTimer(min){
@@ -3438,22 +3429,10 @@
   }
   setInterval(() => { try{ tickTimers(); }catch(e){} }, 1000);   // 매초 화면 타이머 갱신 (실제 시계와 초 단위 동기화)
 
-  // 알림 확인은 화면 상태와 무관하게 독립적으로 20초마다 실행
-  setInterval(() => { try{ checkAlarms(); }catch(e){} }, 20000);
-
   // ---------- 알림 소리 ----------
   function isSoundOn(){
     const s = store();
     return !(s && s.getItem('fc_sound') === 'off');   // 기본 켜짐
-  }
-  // 알림음 최대 반복 시간(초) — 유저 조절, 기본 60초
-  function getSoundMaxSec(){
-    const s = store();
-    const v = s && parseInt(s.getItem('fc_sound_maxsec'), 10);
-    return (v && v >= 5 && v <= 600) ? v : 60;
-  }
-  function setSoundMaxSec(sec){
-    const s = store(); if(s) s.setItem('fc_sound_maxsec', String(sec));
   }
   function toggleSound(){
     const s = store();
@@ -3494,114 +3473,6 @@
         osc.start(t); osc.stop(t + 0.18);
       });
     }catch(e){ /* 오디오 미지원 환경 무시 */ }
-  }
-
-  // ---------- 갱신 알림 팝업 (확인 전까지 소리 반복) ----------
-  let _alarmLoop = null;
-  let _alarmStopTimer = null;
-  let _alarmQueue = [];
-  const ALARM_ACK_KEY = 'fc_refresh_alarm_ack_v1';
-  const ALARM_ACK_TTL = 6 * 60 * 60 * 1000;
-  let _alarmPendingIds = [];
-  function readAlarmAcks(){
-    const s = store();
-    if(!s) return {};
-    try{
-      const now = Date.now(), raw = JSON.parse(s.getItem(ALARM_ACK_KEY) || '{}'), clean = {};
-      Object.entries(raw || {}).forEach(([key, time]) => {
-        if(now - Number(time) < ALARM_ACK_TTL) clean[key] = Number(time);
-      });
-      return clean;
-    }catch(_){ return {}; }
-  }
-  function alarmCycleKey(spid, hj, min, lead, remaining){
-    const stamp = new Date(Date.now() + remaining * 60000);
-    return `${spid}:${stamp.getFullYear()}-${stamp.getMonth()+1}-${stamp.getDate()}-${stamp.getHours()}:${min}:${lead}`;
-  }
-  function showAlarmModal(msg, ids = []){
-    const overlay = document.getElementById('alarmOverlay');
-    if(ids.length && ids.every(id => readAlarmAcks()[id])) return;
-    _alarmPendingIds.push(...ids);
-    const already = overlay.classList.contains('show');
-    if(already){
-      // 이미 팝업이 떠 있으면 추가 메시지를 아래에 누적
-      if(msg && !_alarmQueue.includes(msg)){
-        _alarmQueue.push(msg);
-        const more = document.getElementById('alarmMore');
-        more.style.display = '';
-        more.innerHTML = _alarmQueue.map(m => '· ' + esc(m)).join('<br>');
-      }
-      return;
-    }
-    _alarmQueue = [];
-    document.getElementById('alarmMore').style.display = 'none';
-    document.getElementById('alarmMore').innerHTML = '';
-    document.getElementById('alarmMsg').textContent = msg || '';
-    const sel = document.getElementById('soundMaxSel');
-    const cust = document.getElementById('soundMaxCustom');
-    if(sel){
-      const cur = getSoundMaxSec();
-      const presets = ['10','30','60','120','300'];
-      if(presets.includes(String(cur))){ sel.value = String(cur); if(cust) cust.style.display = 'none'; }
-      else { sel.value = 'custom'; if(cust){ cust.value = cur; cust.style.display = ''; } }
-    }
-    const favBtn = document.getElementById('alarmFavBtn');
-    if(favBtn) favBtn.style.display = (typeof currentView !== 'undefined' && currentView === 'viewFavorites') ? 'none' : '';
-    overlay.classList.add('show');
-    playAlarmSound();
-    if(_alarmLoop) clearInterval(_alarmLoop);
-    if(_alarmStopTimer) clearTimeout(_alarmStopTimer);
-    _alarmLoop = setInterval(playAlarmSound, 1500);       // 확인 누를 때까지 반복
-    _alarmStopTimer = setTimeout(() => {                  // 유저 설정 최대 시간까지만 소리
-      if(_alarmLoop){ clearInterval(_alarmLoop); _alarmLoop = null; }
-    }, getSoundMaxSec() * 1000);
-  }
-  function dismissAlarm(){
-    const s = store();
-    if(s && _alarmPendingIds.length){
-      const ack = readAlarmAcks(), now = Date.now();
-      _alarmPendingIds.forEach(id => { if(id) ack[id] = now; });
-      try{ s.setItem(ALARM_ACK_KEY, JSON.stringify(ack)); }catch(_){ }
-    }
-    _alarmPendingIds = [];
-    document.getElementById('alarmOverlay').classList.remove('show');
-    if(_alarmLoop){ clearInterval(_alarmLoop); _alarmLoop = null; }
-    if(_alarmStopTimer){ clearTimeout(_alarmStopTimer); _alarmStopTimer = null; }
-    _alarmQueue = [];
-  }
-  function alarmGoFavorites(){
-    dismissAlarm();
-    try{ showFavorites(); }catch(e){ location.href = '/index.html?view=favorites'; }
-  }
-  window.addEventListener('storage', e => {
-    if(e.key === ALARM_ACK_KEY && _alarmPendingIds.length && _alarmPendingIds.every(id => readAlarmAcks()[id])) dismissAlarm();
-  });
-  // 알림음 최대 시간 조절 (알림 팝업/테스트에서) — 즉시 저장 + 울리는 중이면 종료시간 갱신
-  function _fmtSoundMax(sec){ return sec >= 60 ? (Number.isInteger(sec / 60) ? (sec / 60) + '분' : sec + '초') : sec + '초'; }
-  function _resetAlarmStop(sec){
-    if(_alarmLoop){
-      if(_alarmStopTimer) clearTimeout(_alarmStopTimer);
-      _alarmStopTimer = setTimeout(() => { if(_alarmLoop){ clearInterval(_alarmLoop); _alarmLoop = null; } }, sec * 1000);
-    }
-  }
-  function onSoundMaxChange(sel){
-    const cust = document.getElementById('soundMaxCustom');
-    if(sel.value === 'custom'){                        // 사용자 설정 → 직접 입력창 표시
-      if(cust){ cust.style.display = ''; if(!cust.value) cust.value = getSoundMaxSec(); cust.focus(); }
-      return;
-    }
-    if(cust) cust.style.display = 'none';
-    const sec = parseInt(sel.value, 10) || 60;
-    setSoundMaxSec(sec); _resetAlarmStop(sec);
-    showToast('알림음 최대 시간: ' + _fmtSoundMax(sec));
-  }
-  function onSoundMaxCustomChange(inp){
-    let sec = parseInt(inp.value, 10);
-    if(isNaN(sec)) sec = 60;
-    sec = Math.max(5, Math.min(600, sec));            // 5~600초 범위로 보정
-    inp.value = sec;
-    setSoundMaxSec(sec); _resetAlarmStop(sec);
-    showToast('알림음 최대 시간: ' + _fmtSoundMax(sec));
   }
 
   // ---------- 모바일앱 QR (웹 → 모바일 이어보기) ----------
@@ -4003,73 +3874,6 @@
     showToast(`취침시간: 매일 ${_toHM(s)}~${_toHM(e)}엔 알림이 오지 않아요.`);
   }
 
-  let alarmed = {};   // "spid:갱신시각:리드분" -> 이미 알린 항목 (중복 알림 방지)
-  let prevLeft = {};  // spid -> 직전 관측된 남은 분 (리드타임 통과 감지용)
-
-  async function checkAlarms(){
-    if(!allPlayers) return;
-    const canNotify = ('Notification' in window) && window.Notification.permission === 'granted';
-    const quiet = inQuietHours();   // 취침모드 시간대면 알림을 띄우지 않음
-    const favs = await favApi.list();
-    if(!favs) return;
-    _customTimes = (await customTimeApi.list()) || {};   // 커스텀 갱신시간 반영
-    const leads = getAlarmLeads();
-    // 1단계: 알림 대상 수집 (선수별 개별 알림 X → 나중에 묶어서 보냄)
-    const pending = [];   // { name, season, refresh, n }
-    for(const spid of Object.keys(favs).map(Number)){
-      if(favApi.isMuted(spid)) continue;
-      const p = bySpid(spid);
-      if(!p) continue;
-      // 개인 설정 시간이 있으면 공식 갱신시간보다 먼저 적용한다.
-      const eff = _customTimes[spid] || (p.hj ? { hj: p.hj, min: p.min } : null);
-      if(!eff || !eff.hj) continue;
-      const n = nextInMin(eff.hj, eff.min);
-      if(n < 0){ prevLeft[spid] = n; continue; }
-      const cycleKey = spid + ':' + refreshLabel(eff.hj, eff.min);
-      const prev = (spid in prevLeft) ? prevLeft[spid] : null;
-
-      for(const lead of leads){
-        const key = cycleKey + ':' + lead;
-        const sharedKey = alarmCycleKey(spid, eff.hj, Number(eff.min), lead, n);
-        if(alarmed[key] || readAlarmAcks()[sharedKey]){ alarmed[key] = true; continue; }
-        const crossedDown = (prev === null)
-          ? (n === lead)
-          : (prev > lead && n <= lead);
-        if(!crossedDown) continue;
-        alarmed[key] = true;
-        pending.push({ name: p.name, season: p.season, refresh: refreshLabel(eff.hj, eff.min), n, key: sharedKey });
-      }
-      prevLeft[spid] = n;
-    }
-    // 2단계: 남은 시간(n)별로 묶어서 한 번에 알림 (취침모드 시간대면 생략)
-    if(pending.length > 0 && !quiet){
-      await refreshPushSubscribedFlag();   // 발송 직전 실제 구독여부 확정 → 백그라운드 푸시와 OS 알림 중복 방지
-      const groups = {};
-      pending.forEach(a => {
-        if(!groups[a.n]) groups[a.n] = [];
-        groups[a.n].push(a);
-      });
-      for(const [nMin, items] of Object.entries(groups)){
-        const title = 'FC알리미 갱신 알림';
-        let body;
-        if(items.length === 1){
-          body = `${items[0].name} (${items[0].season}) · ${items[0].refresh} 갱신 ${nMin}분 전`;
-        }else{
-          body = items.map(a => a.name).join(', ') + ` 갱신 ${nMin}분 전`;
-        }
-        // PC의 Windows 알림은 푸시 구독을 켠 경우에만 서버에서 보낸다.
-        // 모바일은 푸시 구독이 없어도 페이지가 열린 동안 기존 OS 알림을 유지한다.
-        if(canNotify && !pushSubscribed && (isIOS() || /android/i.test(navigator.userAgent))) fireNotification(title, body);
-        showAlarmModal(body, items.map(item => item.key));
-      }
-    }
-    // 오래된 alarmed 키 정리 (하루 지나면 리셋되도록 크기 제한)
-    const keys = Object.keys(alarmed);
-    if(keys.length > 500) alarmed = {};
-    updateLastSeen();
-  }
-
-  // 알림 권한이 없을 때 쓰는 화면 내 토스트
   function showToast(msg){
     let box = document.getElementById('toastBox');
     if(!box){
@@ -4083,13 +3887,6 @@
     t.textContent = '🔔 ' + msg;
     box.appendChild(t);
     setTimeout(() => t.remove(), 8000);
-  }
-
-  // 로그인 후 첫 알림 시점에 브라우저 알림 권한 요청
-  function ensureNotifyPermission(){
-    if(('Notification' in window) && window.Notification.permission === 'default'){
-      window.Notification.requestPermission();
-    }
   }
 
   // 현재 로그인 계정의 현재 기기 한 대에만 실서버 푸시를 보내 즉시 확인한다.
@@ -4230,13 +4027,13 @@
     return [...byPlayer.values()].sort((a, b) => b.ovr - a.ovr);
   }
 
-  // 검색 결과 한 줄. 이름·행 클릭 → 동일 선수 ID의 전체 카드, 사진 클릭 → 갱신시간 제보
+  // 검색 결과 한 줄. 이름·행 클릭 → 동일 선수 ID의 전체 카드, 사진 클릭 → 선수 게시판
   function positionColor(pos){const value=String(pos||'').toUpperCase();return value==='GK'?'#f2c84b':/^(ST|CF|LW|RW|LF|RF|LS|RS)$/.test(value)?'#f04e65':/^(CB|LB|RB|LWB|RWB|SW|LCB|RCB)$/.test(value)?'#5b9dff':/^(CAM|CM|CDM|LM|RM|LAM|RAM|LCM|RCM|LDM|RDM)$/.test(value)?'#53bf76':'transparent'}
   function resultRowHtml(p, season){
     return `
       <div class="result-row" onclick="showPlayer(${esc(JSON.stringify(p.name))}, '', ${p.playerId})">
         <div class="result-left">
-          <div class="result-badge" style="cursor:pointer;" title="선수 갱신시간 제보 보기" onclick="event.stopPropagation(); openReportDetail(${p.id})">${p.position || '-'}${faceImg(p.id)}</div>
+          <div class="result-badge" style="cursor:pointer;" title="선수 게시판(댓글) 열기" onclick="event.stopPropagation(); openReportDetail(${p.id})">${p.position || '-'}${faceImg(p.id)}</div>
           <div>
             <div class="result-name b-name-link" title="이 선수의 전체 시즌 카드 보기">${esc(p.name)}</div>
             <div class="result-meta"><span class="fc-pos" style="--pos-color:${positionColor(p.position)}">${esc(p.position||'-')}</span> · 카드 ${p.cards}장 · 갱신 시간 확인 ${p.confirmed}장</div>
@@ -4561,7 +4358,7 @@
     }
     document.getElementById('playerCards').innerHTML = cards.map(c => `
       <div class="p-card">
-        <span style="cursor:pointer;" title="선수 갱신시간 제보 보기" onclick="openReportDetail(${c.id})">${actionImg(c.id)}</span>
+        <span style="cursor:pointer;" title="선수 게시판(댓글) 열기" onclick="openReportDetail(${c.id})">${actionImg(c.id)}</span>
         <div class="p-season">${seasonRefLink(c)}<button class="fav-btn ${favs[c.id] ? 'on' : ''}" data-spid="${c.id}" title="즐겨찾기" onclick="toggleFav(${c.id})">${favs[c.id] ? '★' : '☆'}</button></div>
         ${c.pos || c.ovr ? `<div class="p-timer" style="margin:0 0 8px;">${esc(c.pos)}${c.pos && c.ovr ? ' · ' : ''}${c.ovr ? 'OVR ' + c.ovr : ''}</div>` : ''}
         ${c.refresh
@@ -4618,7 +4415,7 @@
   function multiCardHtml(c, favs){
     return `
       <div class="p-card">
-        <span style="cursor:pointer;" title="선수 갱신시간 제보 보기" onclick="openReportDetail(${c.id})">${actionImg(c.id)}</span>
+        <span style="cursor:pointer;" title="선수 게시판(댓글) 열기" onclick="openReportDetail(${c.id})">${actionImg(c.id)}</span>
         <div style="font-weight:700; margin-bottom:6px;"><span class="b-name-link" title="이 선수의 전체 시즌 카드 보기" onclick="showPlayer(${esc(JSON.stringify(c.name))}, '', ${c.id % 1000000})">${esc(c.name)}</span></div>
         <div class="p-season">${seasonRefLink(c)}<button class="fav-btn ${favs[c.id] ? 'on' : ''}" data-spid="${c.id}" title="즐겨찾기" onclick="toggleFav(${c.id})">${favs[c.id] ? '★' : '☆'}</button></div>
         ${c.pos || c.ovr ? `<div class="p-timer" style="margin:0 0 8px;">${esc(c.pos)}${c.pos && c.ovr ? ' · ' : ''}${c.ovr ? 'OVR ' + c.ovr : ''}</div>` : ''}
@@ -4936,7 +4733,6 @@
 
   // 즐겨찾기: 로그인 시 서버(Supabase) 저장 → 기기 간 동기화.
   // 비로그인(guest)은 기존처럼 이 브라우저의 localStorage에 저장.
-  function signalAlarmTargetsChanged(){ try{ store()?.setItem('fc_alarm_targets_signal', String(Date.now())); }catch(_){} }
   const favApi = {
     _cache: null,
     _notifyOff: {},
@@ -4980,7 +4776,6 @@
         s.setItem('fc_fav_notify_off', JSON.stringify(all));
       }
       if(enabled) delete favApi._notifyOff[spid]; else favApi._notifyOff[spid] = true;
-      signalAlarmTargetsChanged();
       return true;
     },
     async add(spid){
@@ -4992,7 +4787,6 @@
           (favApi._cache = favApi._cache || {})[spid] = true;
           delete favApi._notifyOff[spid];
           await requestPushSelfSync();
-          signalAlarmTargetsChanged();
           return true;
         }catch(e){ return false; }
       }
@@ -5004,7 +4798,6 @@
       const mutedAll = JSON.parse(s.getItem('fc_fav_notify_off') || '{}');
       if(mutedAll.guest){ delete mutedAll.guest[spid]; s.setItem('fc_fav_notify_off', JSON.stringify(mutedAll)); }
       delete favApi._notifyOff[spid];
-      signalAlarmTargetsChanged();
       return true;
     },
     async remove(spid){
@@ -5015,7 +4808,6 @@
           if(favApi._cache) delete favApi._cache[spid];
           delete favApi._notifyOff[spid];
           requestPushSelfSync();
-          signalAlarmTargetsChanged();
           return true;
         }catch(e){ return false; }
       }
@@ -5027,7 +4819,6 @@
       const mutedAll = JSON.parse(s.getItem('fc_fav_notify_off') || '{}');
       if(mutedAll.guest){ delete mutedAll.guest[spid]; s.setItem('fc_fav_notify_off', JSON.stringify(mutedAll)); }
       delete favApi._notifyOff[spid];
-      signalAlarmTargetsChanged();
       return true;
     },
   };
@@ -5071,7 +4862,6 @@
           if(error) return false;
           (customTimeApi._cache = customTimeApi._cache || {})[spid] = { hj, min };
           await requestPushSelfSync();
-          signalAlarmTargetsChanged();
           return true;
         }catch(e){ return false; }
       }
@@ -5080,7 +4870,6 @@
       const all = JSON.parse(s.getItem('fc_custom_times') || '{}');
       (all['guest'] = all['guest'] || {})[spid] = { hj, min };
       s.setItem('fc_custom_times', JSON.stringify(all));
-      signalAlarmTargetsChanged();
       return true;
     },
     async remove(spid){
@@ -5090,7 +4879,6 @@
           if(error) return false;
           if(customTimeApi._cache) delete customTimeApi._cache[spid];
           await requestPushSelfSync();
-          signalAlarmTargetsChanged();
           return true;
         }catch(e){ return false; }
       }
@@ -5099,7 +4887,6 @@
       const all = JSON.parse(s.getItem('fc_custom_times') || '{}');
       if(all['guest']) delete all['guest'][spid];
       s.setItem('fc_custom_times', JSON.stringify(all));
-      signalAlarmTargetsChanged();
       return true;
     },
   };
@@ -5117,8 +4904,6 @@
     if(nowOn){
       await favApi.add(spid);
       track('add_favorite', { spid: spid });
-      ensureNotifyPermission();
-      checkAlarms();
       // 비로그인 상태에서 즐겨찾기하면 로그인 유도 안내(세션당 1회)
       if(!currentUser() && !toggleFav._guestNotified){
         toggleFav._guestNotified = true;
@@ -5155,7 +4940,6 @@
     btn.innerHTML = favoriteBellIcon(spid);
     btn.title = enabled ? '알림 켜짐 · 클릭하면 이 선수 알림 끄기' : '알림 꺼짐 · 클릭하면 이 선수 알림 켜기';
     btn.setAttribute('aria-label', btn.title);
-    if(!enabled) delete prevLeft[spid];
     showToast(enabled ? '이 선수의 알림을 켰어요.' : '이 선수의 알림을 껐어요. PC·모바일 푸시도 함께 꺼집니다.');
   }
 
@@ -5276,7 +5060,7 @@
       return `
       <div class="fav-row" data-spid="${r.id}" data-hj="${r.hj}" data-min="${r.min}" onclick="showPlayer(${esc(JSON.stringify(r.name))}, '', ${r.id % 1000000})">
         <div class="f-left">
-          <div class="result-badge" style="cursor:pointer;" title="선수 갱신시간 제보 보기" onclick="event.stopPropagation(); openReportDetail(${r.id})">-${faceImg(r.id)}</div>
+          <div class="result-badge" style="cursor:pointer;" title="선수 게시판 열기" onclick="event.stopPropagation(); openReportDetail(${r.id})">-${faceImg(r.id)}</div>
           <span class="class-chip" style="cursor:pointer;" title="${esc(r.season)} 시즌 갱신시간 보기" onclick="event.stopPropagation(); showSearchCards('', ${esc(JSON.stringify(r.season))})">${seasonIcon(r.seasonId)}${esc(r.season)}</span>
           <span class="f-name" style="cursor:pointer;" title="동일 선수 전체 시즌 카드 보기" onclick="event.stopPropagation(); showPlayer(${esc(JSON.stringify(r.name))}, '', ${r.id % 1000000})">${esc(r.name)}</span>
         </div>
@@ -5323,7 +5107,6 @@
     closeCustomTime();
     showToast(currentUser() ? '갱신시간을 설정했어요. 앱을 꺼도 이 시간 기준으로 알림이 와요.' : '갱신시간을 설정했어요. (로그인하면 앱을 꺼도 알림을 받아요)');
     await renderFavorites();
-    checkAlarms();
   }
   async function removeCustomTime(){
     if(_ctTarget == null) return;
@@ -5333,7 +5116,6 @@
     removeEstimatedTimeMeta(_ctTarget);
     closeCustomTime();
     await renderFavorites();
-    checkAlarms();
   }
 
   // ---------- 커뮤니티 ----------
@@ -5458,6 +5240,7 @@
   let reportsCache = {};       // spid -> 대표 제보 { hj, min, nick, at, count(총 제보수), agree(일치 건수) }
   let reportsAll = {};         // spid -> 제보 원본 배열 (CSV 상세용)
   let flagsCache = {};         // spid -> { nick, at }
+  let commentsCache = {};      // spid -> [{ nick, body, at }]
   let _boardsLoaded = false;
 
   function mapPost(r){
@@ -5551,7 +5334,7 @@
     if(reportsAll[spid]) return visibleReportRows(spid).length;
     return visibleCountOf(spid);
   }
-  // 카드용 '유저 제보 N건' 클릭 칩 (클릭 시 갱신시간 제보 상세로 이동)
+  // 카드용 '유저 제보 N건' 클릭 칩 (클릭 시 선수 댓글/제보 상세로 이동)
   function reportChipHtml(spid, player){
     const n = reportCountOf(spid);
     if(!n) return '';
@@ -5655,21 +5438,12 @@
     });
   }
 
-  // 하루 한 번 갱신되는 공개 제보 스냅샷. 실패 시 기존 API로 복구한다.
+  // /api/reports 엣지 캐시 — 같은 주기 안에서는 한 번만 왕복 (요약·신고 동시 호출 중복 제거)
   let _apiReportsP = null;
   function apiReports(){
     if(!_apiReportsP){
-      _apiReportsP = (async () => {
-        try{
-          const response = await fetchWithTimeout('/reports-snapshot.json', 8000);
-          const snapshot = response.ok ? await response.json() : null;
-          if(snapshot && Array.isArray(snapshot.summary) && Array.isArray(snapshot.flags)) return snapshot;
-        }catch(_){}
-        try{
-          const response = await fetchWithTimeout('/api/reports', 8000);
-          return response.ok ? await response.json() : null;
-        }catch(_){ return null; }
-      })();
+      _apiReportsP = fetchWithTimeout('/api/reports', 8000)
+        .then(r => r.ok ? r.json() : null).catch(() => null);
       setTimeout(() => { _apiReportsP = null; }, BOARD_TTL);
     }
     return _apiReportsP;
@@ -5682,7 +5456,7 @@
       const cached = lsGet('fc_report_summary', BOARD_TTL);
       if(cached){ buildReportCachesFromSummary(cached); _summaryLoaded = true; return true; }
     }
-    // 정적 제보 스냅샷 — 방문자 수만큼 Function을 실행하지 않는다.
+    // 엣지 캐시(/api/reports) — Supabase egress 절감 (방문자 수만큼 → 캐시주기당 1번)
     if(!force){
       try{
         {
@@ -5889,7 +5663,7 @@
   // 신고게시판용: report_flags 전체 (선수당 1행이라 작음)
   async function loadReportFlagsAll(force){
     if(_flagsLoaded && !force) return true;
-    if(!force){                                   // 공개 스냅샷에 포함된 신고 목록
+    if(!force){                                   // 엣지 캐시(/api/reports) — 신고 목록도 같은 엔드포인트
       try{
         {
           const j = await apiReports();
@@ -6851,6 +6625,52 @@
       showToast('댓글을 수정했어요.');
     }catch(e){ c.body = prevBody; c.editedAt = prevEdited; renderPostComments(postId); showToast('수정 중 오류가 발생했어요.'); }
   }
+  // ── 신고/선수 댓글 수정 ──
+  function startEditComment(cid){
+    const spid = reportDetailSpid;
+    const c = (commentsCache[spid] || []).find(x => x.id === cid);
+    const item = document.getElementById('rc_' + cid);
+    if(!c || !item) return;
+    const bodyEl = item.querySelector('.ci-body');
+    if(!bodyEl || item.querySelector('.ci-edit-box')) return;
+    const box = document.createElement('div');
+    box.className = 'ci-edit-box';
+    box.style.marginTop = '6px';
+    box.innerHTML = `<textarea class="ci-edit-input" maxlength="300" rows="1" style="width:100%;box-sizing:border-box;" oninput="cAutoGrow(this)">${esc(c.body)}</textarea>
+      <div style="margin-top:6px; display:flex; gap:6px;">
+        <button class="search-btn" style="padding:6px 14px;font-size:13px;" onclick="saveEditComment(${cid})">저장</button>
+        <button class="inline-reply-close" onclick="renderComments()">취소</button>
+      </div>`;
+    bodyEl.style.display = 'none';
+    bodyEl.insertAdjacentElement('afterend', box);
+    const ta = box.querySelector('textarea'); if(ta){ cAutoGrow(ta); ta.focus(); }
+  }
+  async function saveEditComment(cid){
+    const spid = reportDetailSpid;
+    const item = document.getElementById('rc_' + cid);
+    const ta = item && item.querySelector('.ci-edit-input');
+    if(!ta) return;
+    const text = ta.value.trim();
+    if(!text){ showToast('내용을 입력해주세요.'); return; }
+    const c = (commentsCache[spid] || []).find(x => x.id === cid);
+    if(!c) return;
+    const prevBody = c.body, prevEdited = c.editedAt;
+    const nowIso = new Date().toISOString();
+    // 낙관적 반영: 즉시 화면 갱신 (저장 실패 시 되돌림)
+    c.body = text; c.editedAt = nowIso;
+    renderComments();
+    const client = await loadSupabase();
+    if(!client){ c.body = prevBody; c.editedAt = prevEdited; renderComments(); showToast('서버에 연결할 수 없어요.'); return; }
+    try{
+      let { error } = await client.from('comments').update({ body: text, edited_at: nowIso }).eq('id', cid);
+      if(error && /edited_at/i.test(error.message || '')){
+        ({ error } = await client.from('comments').update({ body: text }).eq('id', cid));
+      }
+      if(error){ c.body = prevBody; c.editedAt = prevEdited; renderComments(); showToast('수정 실패: ' + error.message); return; }
+      showToast('댓글을 수정했어요.');
+    }catch(e){ c.body = prevBody; c.editedAt = prevEdited; renderComments(); showToast('수정 중 오류가 발생했어요.'); }
+  }
+
   async function loadCommentLikes(refType, ids){
     const client = await loadSupabase();
     if(!client || !ids.length) return;
@@ -7256,8 +7076,65 @@
     }catch(e){ errEl.textContent = '신고 중 오류가 발생했어요.'; }
   }
 
-  // ---------- 선수 갱신시간 제보 상세 ----------
+  // ---------- 신고 선수 상세 (댓글) ----------
   let reportDetailSpid = null;
+  let replyToReport = null;      // 답글 대상 { commentId, nick }
+  // 엣지 캐시(/api/comments) — 60초. 방문자 수에 비례하던 댓글 조회를 캐시주기당 1번으로 묶음.
+  async function apiComments(spid){
+    try{
+      const r = await fetchWithTimeout('/api/comments?spid=' + spid, 8000);
+      if(!r.ok) return null;
+      const j = await r.json();
+      return (j && Array.isArray(j.comments)) ? j : null;
+    }catch(_){ return null; }
+  }
+  async function loadComments(spid, force){
+    // 1) force가 아니면 엣지 캐시 엔드포인트 먼저 — Supabase 직통 조회 없이 처리
+    if(!force){
+      const j = await apiComments(spid);
+      if(j){
+        commentsCache[spid] = (j.comments || []).map(c => ({ id: c.id, author: c.author, nick: c.nick, body: c.body, image: c.image || null, parent_id: c.parent_id || null, at: c.created_at, editedAt: c.edited_at || null }));
+        const uid = currentUser();
+        (j.likes || []).forEach(x => {
+          const k = x.ref_type + ':' + x.comment_id;
+          cLikesCache[k] = (cLikesCache[k] || 0) + 1;
+          if(uid && x.user_id === uid) myCLikes.add(k);
+        });
+        return;
+      }
+    }
+    // 2) 폴백(또는 본인 변경 직후 force): Supabase 직통
+    const client = await loadSupabase();
+    if(!client){ commentsCache[spid] = commentsCache[spid] || []; return; }
+    try{
+      const { data, error } = await client.from('comments')
+        .select('id,author,nick,body,image,parent_id,created_at,edited_at').eq('spid', spid).order('created_at');
+      if(error) throw error;
+      commentsCache[spid] = (data || []).map(c => ({ id: c.id, author: c.author, nick: c.nick, body: c.body, image: c.image || null, parent_id: c.parent_id || null, at: c.created_at, editedAt: c.edited_at || null }));
+    }catch(e){
+      try{
+        const { data } = await client.from('comments')
+          .select('id,author,nick,body,created_at').eq('spid', spid).order('created_at');
+        commentsCache[spid] = (data || []).map(c => ({ id: c.id, author: c.author, nick: c.nick, body: c.body, image: null, parent_id: null, at: c.created_at }));
+      }catch(e2){ commentsCache[spid] = commentsCache[spid] || []; }
+    }
+    const ids = (commentsCache[spid] || []).map(c => c.id).filter(Boolean);
+    if(ids.length) await Promise.all([loadCommentLikes('comment', ids), loadCommentLikes('comment_dis', ids)]);
+  }
+  // '댓글 보기' 클릭 → 이때 처음으로 댓글을 불러온다
+  let commentsShown = false;
+  function openComments(force){
+    const spid = reportDetailSpid;
+    if(spid == null) return;
+    commentsShown = true;
+    const tog = document.getElementById('commentToggle');
+    const sec = document.getElementById('commentSection');
+    if(tog) tog.style.display = 'none';
+    if(sec) sec.style.display = '';
+    const el = document.getElementById('commentList');
+    if(el) el.innerHTML = `<div class="no-result">댓글을 불러오는 중…</div>`;
+    return loadComments(spid, force).then(() => { if(reportDetailSpid === spid) renderComments(); });
+  }
   function openReportDetail(spid){
     const p = bySpid(spid);
     if(!p) return;
@@ -7271,6 +7148,14 @@
     // 공식 등록시간이 있을 때만 '틀린 시간 신고하기' 노출 (미등록이면 숨김 — 나중에 등록되면 자동 표시)
     const rdFlagBtn = document.getElementById('rdFlagBtn');
     if(rdFlagBtn) rdFlagBtn.style.display = p.hj ? '' : 'none';
+    document.getElementById('commentInput').value = '';
+    // 댓글은 자동 로드하지 않고 '댓글 보기' 버튼 상태로 초기화 (조회 절감)
+    commentsShown = false;
+    const cTog = document.getElementById('commentToggle');
+    const cSec = document.getElementById('commentSection');
+    if(cTog) cTog.style.display = '';
+    if(cSec) cSec.style.display = 'none';
+    document.getElementById('commentList').innerHTML = '';
     const rdr = document.getElementById('rdReports');
     if(rdr) rdr.innerHTML = `<div style="color:var(--text-dim);font-size:14px;padding:8px 0;">유저 제보를 불러오는 중…</div>`;
     switchView('viewReportDetail');
@@ -7280,10 +7165,105 @@
       .then(() => { if(reportDetailSpid === spid) renderReportSubs(spid); });
   }
   function cAutoGrow(el){ if(!el) return; el.style.height='auto'; el.style.height=el.scrollHeight+'px'; }
-  // 선수 제보 화면에서 '틀린 시간 신고' 팝업 열기
+  async function submitComment(){
+    if(!currentUser()){ openAuth(); return; }
+    if(reportDetailSpid == null) return;
+    if(blockedBySuspension()) return;
+    const text = document.getElementById('commentInput').value.trim();
+    if(!text) return;
+    const spid = reportDetailSpid;
+    const parentId = replyToReport ? replyToReport.commentId : null;
+    const client = await loadSupabase();
+    if(!client || !sbProfile){ showToast('서버에 연결할 수 없어 댓글을 저장하지 못했어요.'); return; }
+    try{
+      const row = { spid, nick: currentNick() || '익명', author: sbProfile.id, body: text };
+      if(parentId) row.parent_id = parentId;
+      const { data, error } = await client.from('comments').insert(row).select('id').single();
+      if(error){
+        if(/row-level security|violates/i.test(error.message)) showToast('정지 상태이거나 권한이 없어 댓글을 달 수 없어요.');
+        else showToast('댓글 등록 실패: ' + error.message);
+        return;
+      }
+      (commentsCache[spid] = commentsCache[spid] || []).push({
+        id: data && data.id, author: sbProfile.id,
+        nick: currentNick() || '익명', body: text, parent_id: parentId, at: new Date().toISOString(),
+      });
+      const _ci = document.getElementById('commentInput');
+      _ci.value = ''; _ci.placeholder = '댓글을 입력하세요'; cAutoGrow(_ci);
+      replyToReport = null;
+      renderComments();
+    }catch(e){ showToast('댓글 등록 중 오류가 발생했어요.'); }
+  }
+  // 댓글 삭제: 작성자 본인 또는 관리자 (서버 정책으로도 검증)
+  async function deleteComment(cid){
+    if(!currentUser()) return;
+    const client = await loadSupabase();
+    if(!client){ showToast('서버에 연결할 수 없어요.'); return; }
+    try{
+      const { error } = await client.from('comments').delete().eq('id', cid);
+      if(error){ showToast('삭제 실패: ' + error.message); return; }
+      const arr = commentsCache[reportDetailSpid] || [];
+      commentsCache[reportDetailSpid] = arr.filter(c => c.id !== cid);
+      renderComments();
+      showToast('댓글이 삭제됐어요.');
+    }catch(e){ showToast('삭제 중 오류가 발생했어요.'); }
+  }
+
+  // 선수 댓글 화면에서 '틀린 시간 신고' 팝업 열기 (인지 + 선택 갱신시간 제보는 신고 모달에서 처리)
   function openFlagFromDetail(){
     if(reportDetailSpid == null) return;
     openFlagModal(reportDetailSpid);
+  }
+
+  function startReportReply(commentId, nick){
+    replyToReport = { commentId, nick };
+    const inp = document.getElementById('commentInput');
+    if(inp){ inp.placeholder = `@${nick}에게 답글…`; inp.focus(); }
+  }
+
+  function renderComments(){
+    const el = document.getElementById('commentList');
+    const list = commentsCache[reportDetailSpid] || [];
+    if(list.length === 0){
+      el.innerHTML = `<div class="no-result">아직 댓글이 없어요. 첫 댓글을 남겨보세요.</div>`;
+      return;
+    }
+    const uid = currentUser();
+    const top = list.filter(c => !c.parent_id);
+    const childrenMap = {};
+    list.forEach(c => { if(c.parent_id){ (childrenMap[c.parent_id] = childrenMap[c.parent_id] || []).push(c); }});
+    function renderOne(c){
+      const kids = childrenMap[c.id] || [];
+      const canDel = uid && c.id != null && (c.author === uid || isAdmin());
+      const canRep = !!uid;
+      const parentNick = c.parent_id ? (list.find(x => x.id === c.parent_id) || {}).nick : null;
+      const lk = cLikesCache['comment:'+c.id] || 0;
+      const isLked = uid && myCLikes.has('comment:'+c.id);
+      const dlk = cLikesCache['comment_dis:'+c.id] || 0;
+      const isDisliked = uid && myCLikes.has('comment_dis:'+c.id);
+      return `
+      <div class="comment-item" id="rc_${c.id}">
+        <div class="ci-meta">
+          <span class="ci-nick">${esc(c.nick)}</span>
+          <span>${new Date(c.at).toLocaleString('ko-KR')}${fmtEdited(c.editedAt)}</span>
+          <span class="ci-votes">
+          ${uid ? `<button class="like-comment ${isLked ? 'liked' : ''}" onclick="exclusiveCVote('comment','comment_dis',${c.id}).then(()=>renderComments())">👍 ${lk || ''}</button>` : ''}
+          ${uid ? `<button class="like-comment ${isDisliked ? 'disliked' : ''}" onclick="exclusiveCVote('comment_dis','comment',${c.id}).then(()=>renderComments())">👎 ${dlk || ''}</button>` : ''}
+          </span>
+        </div>
+        ${parentNick ? `<div class="reply-to-tag">@${esc(parentNick)}</div>` : ''}
+        ${commentBodyHTML(c)}
+        ${(canRep || canDel) ? `<div class="ci-foot">
+          ${canRep ? `<button class="reply-btn" onclick="startReportReply(${c.id},'${safeQ(c.nick)}')">답글</button>` : ''}
+          ${(uid && c.author === uid) ? `<button class="reply-btn" onclick="startEditComment(${c.id})">수정</button>` : ''}
+          ${canDel ? `<button class="fav-remove" onclick="deleteComment(${c.id})">삭제</button>` : ''}
+          ${canRep && !canDel ? `<button class="fav-remove" style="color:var(--red);" onclick="openUserReport('${esc(c.author)}','comment:${c.id}','${safeQ(c.nick)}')">🚨 신고</button>` : ''}
+        </div>` : ''}
+      </div>
+      ${kids.length > 0 ? `<div class="comment-reply">${kids.map(k => renderOne(k)).join('')}</div>` : ''}`;
+    }
+    el.innerHTML = top.slice().reverse().map(c => renderOne(c)).join('');
+    el.querySelectorAll('.ci-body').forEach(linkifyIn);   // 댓글·답글 URL을 클릭 링크(새 탭)로
   }
 
   // ---------- 선수 상세: 유저 제보 목록(전체공개) + 개별 제보 신고 ----------
@@ -7667,7 +7647,7 @@
       <div class="board-row" id="brow_${p.id}">
         <div class="b-left">
           <span class="class-chip">${seasonIcon(Math.floor(p.id / 1000000))}${esc(p.season)}</span>
-          <span class="b-name b-name-link" title="선수 갱신시간 제보 보기" onclick="openReportDetail(${p.id})">${esc(p.name)}</span>
+          <span class="b-name b-name-link" title="선수 상세(제보·댓글) 열기" onclick="openReportDetail(${p.id})">${esc(p.name)}</span>
           ${repHtml}
         </div>
         <div class="report-form">
@@ -7768,6 +7748,7 @@
   on('reportSearch', 'keydown', (e) => { if(e.key === 'Enter') runReportSearch(); });
   on('freeSearchInput', 'keydown', (e) => { if(e.key === 'Enter') doFreeSearch(); });
   on('freeBody', 'paste', onBodyPaste);
+  on('commentInput', 'keydown', (e) => { if(e.key === 'Enter' && !e.shiftKey && !isMobileDevice()){ e.preventDefault(); submitComment(); } });
   // 로그인/회원가입: 아이디·비밀번호·닉네임 입력 중 엔터로 제출
   on('authId', 'keydown', (e) => { if(e.key === 'Enter'){ e.preventDefault(); submitAuth(); } });
   on('authPw', 'keydown', (e) => { if(e.key === 'Enter'){ e.preventDefault(); submitAuth(); } });
@@ -7792,6 +7773,7 @@
       if(document.visibilityState === 'visible' && Date.now() - _lastClockSync > 30000){
         syncClock().then(() => { try{ tickTimers(); }catch(e){} });
         try{ ensurePushSubscription(); }catch(_){}   // 포그라운드 복귀 시 구독 self-heal
+        updateLastSeen();
       }
     });
   }catch(e){}
@@ -7945,21 +7927,6 @@
     else window.addEventListener('load', () => requestAnimationFrame(initAds));
   }catch(e){ try{ initAds(); }catch(_){} }
 
-  // 알림 표시: 서비스워커가 있으면 그쪽으로(백그라운드에서도 뜸), 없으면 일반 알림
-  function fireNotification(title, body){
-    try{
-      if(!('Notification' in window) || window.Notification.permission !== 'granted') return;
-      if(navigator.serviceWorker && navigator.serviceWorker.ready){
-        navigator.serviceWorker.ready.then((reg) => {
-          try{ reg.showNotification(title, { body: body, tag: 'fc-alarm', renotify: false }); }
-          catch(e){ try{ new window.Notification(title, { body: body }); }catch(_){} }
-        }).catch(() => { try{ new window.Notification(title, { body: body }); }catch(_){} });
-      }else{
-        new window.Notification(title, { body: body });
-      }
-    }catch(e){}
-  }
-
   // ---------- 웹 푸시 (앱을 꺼도 오는 알림) ----------
   const VAPID_PUBLIC = 'BHwzmA9kHzz-ZijTeUG6ONWsb8OzcA2SjqmtmYLMxRyIsiqZoX99PN69bfoWI1pD8vkHmWmgTRj71235EtaJEdo';
   // Supabase가 push_subs/favorites/custom_times를 직접 읽으므로 별도 Worker 동기화는 필요 없다.
@@ -7977,15 +7944,6 @@
       p_quiet_end: base.quiet_end == null ? null : base.quiet_end
     });
     return error || null;
-  }
-  let _pushHealAt = 0, _pushHealUser = '', _pushHealEndpoint = '';
-  function pushSettingsMatch(row, userId, leads, quiet){
-    if(!row || row.user_id !== userId || row.enabled !== true) return false;
-    if(Number(row.lead_min) !== Math.max(...leads)) return false;
-    if(!Array.isArray(row.leads) || row.leads.map(Number).sort((a,b)=>a-b).join(',') !== [...leads].sort((a,b)=>a-b).join(',')) return false;
-    const start = quiet ? quiet.start : null, end = quiet ? quiet.end : null;
-    return (row.quiet_start == null ? null : Number(row.quiet_start)) === start
-      && (row.quiet_end == null ? null : Number(row.quiet_end)) === end;
   }
   function urlB64ToUint8Array(b64){
     const pad = '='.repeat((4 - b64.length % 4) % 4);
@@ -8129,18 +8087,16 @@
       if(!optedIn) return;   // 한 번도 안 켠 기기는 건드리지 않음
       const reg = await navigator.serviceWorker.ready;
       let sub = await reg.pushManager.getSubscription();
-      if(sub && pushSubscribed && savedKey === VAPID_PUBLIC && _pushHealUser === sbProfile.id && _pushHealEndpoint === sub.endpoint && Date.now() - _pushHealAt < 180000) return;
       const client = (typeof sb !== 'undefined' && sb) ? sb : await loadSupabase();
       if(!client) return;
 
       // 예전 VAPID 키 또는 서버가 404/410으로 비활성화한 주소면 자동으로 새 구독으로 교체.
       let renew = !!(sub && savedKey !== VAPID_PUBLIC);
-      let serverRow = null, serverChecked = false;
       if(sub && !renew){
         try{
           const { data, error } = await client.from('push_subs')
-            .select('user_id,enabled,lead_min,leads,quiet_start,quiet_end').eq('endpoint', sub.endpoint).maybeSingle();
-          if(!error){ serverRow = data; serverChecked = true; if(data && data.enabled === false) renew = true; }
+            .select('enabled').eq('endpoint', sub.endpoint).maybeSingle();
+          if(!error && data && data.enabled === false) renew = true;
         }catch(_){}
       }
       if(sub && renew){
@@ -8156,24 +8112,17 @@
       const j = sub.toJSON();
       const platform = isIOS() ? 'ios' : (/android/i.test(navigator.userAgent) ? 'android' : 'desktop');
       const quiet = getQuiet();
-      const leads = getAlarmLeads();
-      if(!renew && serverChecked && pushSettingsMatch(serverRow, sbProfile.id, leads, quiet)){
-        _pushHealAt = Date.now(); _pushHealUser = sbProfile.id; _pushHealEndpoint = j.endpoint;
-        pushSubscribed = true;
-        return;
-      }
       const base = {
         user_id: sbProfile.id, nick: sbProfile.nick,
         endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth,
-        platform, enabled: true, lead_min: Math.max(...leads),
+        platform, enabled: true, lead_min: Math.max(...getAlarmLeads()),
         quiet_start: quiet ? quiet.start : null, quiet_end: quiet ? quiet.end : null,
         last_seen: new Date().toISOString()
       };
-      const error = await savePushSubscription(client, { ...base, leads });
+      const error = await savePushSubscription(client, { ...base, leads: getAlarmLeads() });
       if(error) return;
       requestPushSelfSync(false);
       try{ if(store()) store().setItem('fc_push_key', VAPID_PUBLIC); }catch(_){}
-      _pushHealAt = Date.now(); _pushHealUser = sbProfile.id; _pushHealEndpoint = j.endpoint;
       pushSubscribed = true;
     }catch(_){}
   }
@@ -8212,7 +8161,6 @@
       if(sub) await sub.unsubscribe();
       try{ if(store()) store().removeItem('fc_push_key'); }catch(_){}
       pushSubscribed = false;
-      _pushHealAt = 0;
       const client = (typeof sb !== 'undefined' && sb) ? sb : await loadSupabase();
       if(client && sub){
         await client.from('push_subs').update({ enabled: false }).eq('endpoint', sub.endpoint);
@@ -8280,7 +8228,7 @@
     }catch(e){}
   }
 
-  // ── 서버 last_seen 업데이트 (스케줄러가 3분 이내 활성 유저는 중복 방지) ──
+  // ── 방문·탭 복귀 시 접속 기록 갱신 (30일 미사용 푸시 구독 정리에 사용) ──
   let _lastSeenAt = 0;
   async function updateLastSeen(){
     if(!sbProfile || !sb) return;
@@ -8297,6 +8245,7 @@
   // Supabase 세션 복원 + 게시판 데이터 로드 (비동기 — 실패해도 게스트 모드로 정상 동작)
   (async () => {
     try{
+      refreshAlertStat();   // '오늘 발송된 알림' 서버 집계 표시 (연결 실패 시 0건)
       const client = await loadSupabase();
       if(!client) return;
       const boardsReady = loadServerBoards();   // 게시판·제보·신고 데이터 (달성률·제보칩 표시에 사용)
@@ -8304,7 +8253,7 @@
       if(data && data.session){
         await loadProfile(data.session.user);
         applySession();
-        checkAlarms();
+        updateLastSeen();
         ensurePushSubscription();   // 자기 구독 self-heal (PC·모바일 둘 다 유지)
         boardsReady.then(() => notifyAdminHotReports());   // 관리자면 제보 누적 알림
       }
