@@ -4973,7 +4973,7 @@
       listEl.innerHTML = `<div class="no-result">선수 데이터(players.json)를 불러오지 못했어요.</div>`;
       return;
     }
-    try{ await loadHomeSummary(); }catch(_){}   // 유저 제보 대표시간 캐시 확보 (3분 캐시라 egress 미미)
+    try{ await loadHomeSummary(); }catch(_){}   // 정적 제보 요약 확보
     const favs = await favApi.list();
     _customTimes = (await customTimeApi.list()) || {};
     const estimatedTimes = estimatedTimeStore();
@@ -5397,11 +5397,12 @@
   }
   // 제보/글 변경 후 홈·목록 캐시 무효화 (다음 진입 시 최신 반영)
   function invalidateBoardCache(){
-    _summaryLoaded = false; _freeLoaded = false;
+    _summaryLoaded = false; _summaryLive = false; _freeLoaded = false;
     lsDel('fc_report_summary'); lsDel('fc_free_posts'); lsDel('fc_pcc');
   }
 
   let _summaryLoaded = false;   // report_summary(또는 raw) 로드 여부
+  let _summaryLive = false;     // 게시판에서 최신 요약을 읽었는지
   let _freeLoaded = false;      // free_posts 목록 로드 여부
   let _flagsLoaded = false;     // report_flags 전체 로드 여부
 
@@ -5430,26 +5431,42 @@
     return _apiReportsP;
   }
 
-  // 홈·카드·달성률용: 선수별 제보 "요약"만 로드 (뷰 없으면 raw 폴백)
-  async function loadHomeSummary(force){
-    if(_summaryLoaded && !force) return true;
-    if(!force){
-      const cached = lsGet('fc_report_summary', BOARD_TTL);
-      if(cached){ buildReportCachesFromSummary(cached); _summaryLoaded = true; return true; }
+  // 홈 카드 요약은 매일 갱신되는 정적 파일에서 읽는다.
+  let _snapshotReportsP = null;
+  function snapshotReports(){
+    if(!_snapshotReportsP){
+      _snapshotReportsP = fetchWithTimeout('/reports-snapshot.json', 8000)
+        .then(r => r.ok ? r.json() : null).catch(() => null);
     }
-    // 엣지 캐시(/api/reports) — Supabase egress 절감 (방문자 수만큼 → 캐시주기당 1번)
+    return _snapshotReportsP;
+  }
+
+  // 홈·카드·달성률용: 선수별 제보 "요약"만 로드 (뷰 없으면 raw 폴백)
+  async function loadHomeSummary(force, live){
+    if(_summaryLoaded && !force && (!live || _summaryLive)) return true;
+    if(!force && !live){
+      const cached = lsGet('fc_report_summary', BOARD_TTL);
+      if(cached){ buildReportCachesFromSummary(cached); _summaryLoaded = true; _summaryLive = false; return true; }
+    }
+    // 게시판은 엣지 API, 홈은 정적 파일을 사용한다. 정적 파일 실패 시 API로 폴백한다.
     if(!force){
       try{
         {
-          const j = await apiReports();
+          let j = live ? await apiReports() : await snapshotReports();
+          let fromLive = !!live;
+          if(!j || !Array.isArray(j.summary)){
+            j = await apiReports();
+            fromLive = true;
+          }
           if(j && Array.isArray(j.summary)){
             buildReportCachesFromSummary(j.summary);
             lsSet('fc_report_summary', j.summary);
             _summaryLoaded = true;
+            _summaryLive = fromLive;
             if(Array.isArray(j.flags)){
               flagsCache = {};
               j.flags.forEach(x => { flagsCache[x.spid] = { nick: x.nick || '', at: x.created_at }; });
-              _flagsLoaded = true;
+              _flagsLoaded = fromLive;
             }
             return true;
           }
@@ -5465,6 +5482,7 @@
       buildReportCachesFromSummary(data || []);
       lsSet('fc_report_summary', data || []);
       _summaryLoaded = true;
+      _summaryLive = true;
       return true;
     }catch(e){ return await loadReportsRawAll(force); }
   }
@@ -5478,7 +5496,7 @@
       if(reps.error){ reps = await client.from('reports').select('id,spid,hj,min,nick,created_at,author'); }
       if(reps.error){ reps = await client.from('reports').select('spid,hj,min,nick,created_at,source,author'); }
       if(reps.error){ reps = await client.from('reports').select('spid,hj,min,nick,created_at,author'); }
-      if(reps.data){ buildReportCaches(reps.data); _summaryLoaded = true; }
+      if(reps.data){ buildReportCaches(reps.data); _summaryLoaded = true; _summaryLive = true; }
       return !reps.error;
     }catch(e){ return false; }
   }
@@ -6956,8 +6974,8 @@
     switchView('viewReportBoard');
     runReportSearch();
     document.getElementById('reportSearch').focus();
-    // 제보 요약 + 신고 목록만 로드 (3분 캐시)
-    Promise.all([loadHomeSummary(), loadReportFlagsAll()]).then(() => { if(currentView === 'viewReportBoard') runReportSearch(); });
+    // 게시판 요약과 신고 목록은 엣지 API에서 읽는다.
+    Promise.all([loadHomeSummary(false, true), loadReportFlagsAll()]).then(() => { if(currentView === 'viewReportBoard') runReportSearch(); });
   }
   function runReportSearch(){
     const boxEl = document.getElementById('reportResults');
@@ -7509,8 +7527,8 @@
     runBoardSearch();
     document.getElementById('boardSearch').focus();
     updateReportAdminUI();
-    // 제보 요약만 로드 (3분 캐시). 관리자 CSV 내보내기는 눌렀을 때 raw 로드
-    loadHomeSummary().then(ok => {
+    // 게시판 요약은 엣지 API에서 읽는다. 관리자 CSV 내보내기는 눌렀을 때 raw 로드
+    loadHomeSummary(false, true).then(ok => {
       if(ok && currentView === 'viewBoard') runBoardSearch();
       updateReportAdminUI();
     });

@@ -76,8 +76,8 @@ export async function onRequestGet(context) {
     status: 200,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      // 브라우저 60초 / 엣지(공유) 180초 — 기존 localStorage 3분 캐시와 유사한 신선도.
-      'Cache-Control': 'public, max-age=60, s-maxage=180',
+      // 브라우저 60초 / 엣지(공유) 10분. 홈은 정적 요약을 사용하고 게시판은 이 API를 사용한다.
+      'Cache-Control': 'public, max-age=60, s-maxage=600',
       'X-Content-Type-Options': 'nosniff',
       'X-Robots-Tag': 'noindex',
     },
