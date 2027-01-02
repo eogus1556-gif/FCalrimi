@@ -27,6 +27,7 @@
 .fc-pos{display:inline-block;border-left:3px solid var(--pos-color,transparent);padding-left:4px;line-height:1.1;white-space:nowrap}
 .squadImportLink{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;padding:8px 10px;border:1px solid var(--lime);border-radius:8px;background:var(--surface2);color:var(--lime);font-weight:800;cursor:pointer}.squadImportLink:hover,.squadImportLink:focus-visible{background:var(--lime);color:#091018;outline:none}
 .squadImportModal{position:fixed;inset:0;z-index:1200;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(3,6,10,.82)}.squadImportModal.on{display:flex}.squadImportBox{width:min(430px,100%);padding:22px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:0 20px 60px rgba(0,0,0,.55)}.squadImportBox h2{margin:0 0 7px;font-size:19px}.squadImportBox p{margin:0 0 17px;color:var(--dim);font-size:12px;line-height:1.5}.squadImportBox input{width:100%;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--surface2);color:var(--text);font-size:16px;outline:none}.squadImportBox input:focus{border-color:var(--lime)}.squadImportActions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}.squadImportActions button{padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface2);color:var(--text);font-weight:800}.squadImportActions button[type=submit]{border-color:var(--lime);background:var(--lime);color:#091018}
+.squadImportFields{display:flex;gap:8px}.squadImportFields input{flex:1;min-width:0;width:auto}.squadImportFields select{flex:0 0 112px;min-width:0;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--surface2);color:var(--text);font-size:16px;outline:none;cursor:pointer}.squadImportFields select:focus{border-color:var(--lime)}
 
 @media(max-width:780px){
   .app{padding-top:calc(env(safe-area-inset-top,0px) + 8px)}
@@ -79,8 +80,11 @@
 <div class="squadImportModal adClearModal" id="squadImportModal" onclick="if(event.target===this)closeSquadImport()">
   <form class="squadImportBox" id="squadImportForm">
     <h2>내 스쿼드 등번호 불러오기</h2>
-    <p>닉네임을 입력하면 스쿼드 메이커에서 게임 내 대표팀 스쿼드를 불러와 등번호를 표시합니다.</p>
-    <input id="squadImportNickname" type="search" maxlength="16" placeholder="닉네임" aria-label="닉네임" required>
+    <p id="squadImportHelp">닉네임을 입력하면 스쿼드 메이커에서 게임 내 대표팀 스쿼드를 불러와 등번호를 표시합니다.</p>
+    <div class="squadImportFields">
+      <select id="squadImportMode" aria-label="불러오기 방식"><option value="nickname">닉네임</option><option value="feedId">스쿼드 ID</option></select>
+      <input id="squadImportNickname" type="search" maxlength="16" placeholder="닉네임" aria-label="닉네임" required>
+    </div>
     <div class="squadImportActions"><button type="button" onclick="closeSquadImport()">취소</button><button type="submit">계속</button></div>
   </form>
 </div>
@@ -97,7 +101,21 @@
 <script>
 function openSquadImport(){document.getElementById('squadImportModal').classList.add('on');document.getElementById('squadImportNickname').focus()}
 function closeSquadImport(){document.getElementById('squadImportModal').classList.remove('on')}
-document.getElementById('squadImportForm').addEventListener('submit',event=>{event.preventDefault();const nickname=document.getElementById('squadImportNickname').value.trim();if(!nickname)return;const url=new URL('/자료/스쿼드메이커%20db만들기/squadmaker_v6_2.html',location.origin);url.searchParams.set('nexonNickname',nickname);url.searchParams.set('source','jersey');location.assign(url.href)});
+document.getElementById('squadImportMode').addEventListener('change',event=>{
+  const isFeed=event.target.value==='feedId',input=document.getElementById('squadImportNickname');
+  input.value='';input.placeholder=isFeed?'공홈 스쿼드 ID':'닉네임';input.maxLength=isFeed?24:16;
+  input.setAttribute('aria-label',isFeed?'스쿼드 ID':'닉네임');
+  document.getElementById('squadImportHelp').textContent=isFeed?'공홈 피드에 공유된 스쿼드 ID를 입력하면 스쿼드 메이커에서 해당 스쿼드의 등번호를 표시합니다.':'닉네임을 입력하면 스쿼드 메이커에서 게임 내 대표팀 스쿼드를 불러와 등번호를 표시합니다.';
+  input.focus();
+});
+document.getElementById('squadImportForm').addEventListener('submit',event=>{
+  event.preventDefault();
+  const value=document.getElementById('squadImportNickname').value.trim();if(!value)return;
+  const isFeed=document.getElementById('squadImportMode').value==='feedId';
+  const url=new URL('/자료/스쿼드메이커%20db만들기/squadmaker_v6_2.html',location.origin);
+  url.searchParams.set(isFeed?'nexonFeedId':'nexonNickname',isFeed?value.toUpperCase():value);
+  url.searchParams.set('source','jersey');location.assign(url.href);
+});
 function togglePageMenu(e){e?.stopPropagation();const menu=document.getElementById('pageMenu'),btn=document.querySelector('.pageMenuBtn');const open=menu?.classList.toggle('show');btn?.setAttribute('aria-expanded',open?'true':'false')}
 document.addEventListener('click',e=>{const menu=document.getElementById('pageMenu'),btn=document.querySelector('.pageMenuBtn');if(menu?.classList.contains('show')&&!menu.contains(e.target)&&!btn?.contains(e.target)){menu.classList.remove('show');btn?.setAttribute('aria-expanded','false')}});
 const DATA_URL='./자료/스쿼드메이커 db만들기/data.json';

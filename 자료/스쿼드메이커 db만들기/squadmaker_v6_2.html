@@ -5055,14 +5055,18 @@ const squadPlayerLoadPromise=Promise.all([_getJson('players.json'),_getJson('pri
 });   // 둘 다 없으면 내장 데이터 유지
 const incomingNexon=new URLSearchParams(location.search);
 const incomingNickname=(incomingNexon.get('nexonNickname')||'').trim();
-if(incomingNickname&&incomingNickname.length<=16){
+const incomingFeedId=(incomingNexon.get('nexonFeedId')||'').trim().toUpperCase();
+const incomingMode=incomingFeedId&&incomingFeedId.length<=24?'feedId':incomingNickname&&incomingNickname.length<=16?'nickname':'';
+if(incomingMode){
   nexonImportJersey=incomingNexon.get('source')==='jersey';
-  incomingNexon.delete('nexonNickname');incomingNexon.delete('source');
+  incomingNexon.delete('nexonNickname');incomingNexon.delete('nexonFeedId');incomingNexon.delete('source');
   const remainingQuery=incomingNexon.toString();
   history.replaceState(null,'',location.pathname+(remainingQuery?'?'+remainingQuery:'')+location.hash);
   squadPlayerLoadPromise.finally(()=>{
+    const mode=document.getElementById('nexonLookupMode');
+    if(mode.value!==incomingMode){mode.value=incomingMode;mode.dispatchEvent(new Event('change'))}
     openNexonLineup();
-    document.getElementById('nexonNickname').value=incomingNickname;
+    document.getElementById('nexonNickname').value=incomingMode==='feedId'?incomingFeedId:incomingNickname;
     document.getElementById('nexonForm').requestSubmit();
   });
 }
